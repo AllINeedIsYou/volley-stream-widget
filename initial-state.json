@@ -1,0 +1,42 @@
+{
+  "tournament": "Кубок города",
+  "teams": [
+    {
+      "name": "Север",
+      "color": "#cbf772"
+    },
+    {
+      "name": "Импульс",
+      "color": "#ad9aee"
+    }
+  ],
+  "format": "classic5",
+  "points": [
+    0,
+    0
+  ],
+  "sets": [
+    0,
+    0
+  ],
+  "finishedSets": [],
+  "timeouts": [
+    0,
+    0
+  ],
+  "swapped": false,
+  "ended": false,
+  "visible": true,
+  "showTitle": true,
+  "layout": "compact",
+  "scale": 1,
+  "position": "tl",
+  "timeout": null,
+  "archives": [],
+  "undo": [],
+  "startedAt": "2026-11-01T18:24:50.898Z",
+  "substitutions": [
+    0,
+    0
+  ]
+}
