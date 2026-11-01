@@ -1,0 +1,30 @@
+# Hosting
+
+- Main mobile URL: https://volley-stream-widget.onrender.com/phone
+- Render service: srv-dbjpchff3r2c73cp81a0
+- Workspace: tea-dbbofm0ae00c739gehrg (My Workspace, explicitly selected by the owner)
+- Region / plan: Ohio / Free
+- Database: separate Neon Free project purple-shadow-22857436; production branch br-noisy-hill-b47r1usr
+- Source: private https://github.com/AllINeedIsYou/volley-stream-widget
+- Delivery: https://github.com/AllINeedIsYou/volley-stream-widget-deploy
+
+Render has no GitHub account integration, so it cannot clone the private repository directly. The delivery repository contains only a generic bootstrap and an encrypted source snapshot. No application source or runtime credentials are public. Keep it this way unless the owner explicitly changes source visibility.
+
+Render decrypts the bundle during its build using BUNDLE_KEY from its environment. DATABASE_URL, SIDEOUT_PASSWORD_HASH, COOKIE_SECURE=true, PYTHONUNBUFFERED=1, and BUNDLE_KEY are configured in Render. Never commit or print their values.
+
+Build command: pip install -r bootstrap-requirements.txt && python bootstrap.py && pip install -r app/requirements.txt
+Start command: python app/server.py --no-browser
+
+## Updating
+
+1. Change, test, commit and push the private source repository.
+2. Package the tracked source files (use git ls-files -z to preserve UTF-8 filenames), excluding Git metadata, local state, environment files and virtual environments.
+3. Encrypt that ZIP with AES-256-GCM using the existing BUNDLE_KEY decoded from base64. Use a fresh random 12-byte nonce and authenticated data `volley-deploy-v1`. Delivery format: nonce (12 bytes), authentication tag (16 bytes), encrypted ZIP.
+4. Update app.enc in the delivery repository, commit and push. The bootstrap validates the tag and archive paths during the build.
+5. Auto-deploy is disabled because this service uses a public repository URL without a GitHub integration. Trigger one deployment manually with Render, monitor that exact deployment until `live`, verify /healthz and login, and confirm persisted state survives.
+
+The build key is retained only in the Render secret environment. Obtain it through an authorized secure environment access path for future builds; never add it to this repository or a command line.
+
+The PostgreSQL JSON snapshot contains the current match, history, revision, stable viewing key and session-signing secret. GET polls use the process cache; only changes write to PostgreSQL. Viewing responses omit undo/history. Conditional polling returns 304 for unchanged revisions. A stale writer receives 409.
+
+Free Render instances sleep after 15 idle minutes and share 750 running hours per calendar month across the workspace (including DeathLine). There is no fixed project-expiration date. Neon Free has its own persistent-storage and compute quotas.
