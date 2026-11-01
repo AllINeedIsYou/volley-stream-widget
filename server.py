@@ -198,9 +198,10 @@ if __name__=='__main__':
     print('\nSIDEOUT — студия запущена\n')
     print('Пульт: '+(LAN+'/' if os.environ.get('RENDER_EXTERNAL_URL') else local))
     print('Пульт на телефоне: '+LAN+'/')
-    print('Табло Streamlabs: '+LAN+'/?view=overlay&read='+DB['readKey'])
-    print('Табло для зала: '+LAN+'/?view=board&read='+DB['readKey'])
-    print('\nВсе устройства должны быть в одной сети. Не закрывайте это окно во время эфира.\nОстановка: Ctrl+C. Счёт сохраняется автоматически.\n',flush=True)
+    if not os.environ.get('RENDER_EXTERNAL_URL'):
+        print('Табло Streamlabs: '+LAN+'/?view=overlay&read='+DB['readKey'])
+        print('Табло для зала: '+LAN+'/?view=board&read='+DB['readKey'])
+    print('\nОнлайн-синхронизация активна.\n' if os.environ.get('RENDER_EXTERNAL_URL') else '\nВсе устройства должны быть в одной сети. Не закрывайте это окно во время эфира.\nОстановка: Ctrl+C. Счёт сохраняется автоматически.\n',flush=True)
     signal.signal(signal.SIGTERM,lambda *_:threading.Thread(target=httpd.shutdown,daemon=True).start())
     if not args.no_browser and not os.environ.get('RENDER'):threading.Timer(.6,lambda:webbrowser.open(local)).start()
     try:httpd.serve_forever()
