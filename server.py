@@ -129,7 +129,7 @@ class Handler(SimpleHTTPRequestHandler):
         if u.path=='/sideout-kit.zip' and not (WEB/'sideout-kit.zip').exists():
             buf=io.BytesIO()
             with zipfile.ZipFile(buf,'w',zipfile.ZIP_DEFLATED) as z:
-                for name in ['server.py','auth.py','storage.py','initial-state.json','README.md','Запустить SIDEOUT.command','START.bat','web/index.html','web/login.html','web/phone.html','web/style.css','web/engine.js','web/sync.js','web/app.js']:
+                for name in ['server.py','auth.py','storage.py','initial-state.json','README.md','Запустить SIDEOUT.command','START.bat','web/index.html','web/login.html','web/phone.html','web/style.css','web/engine.js','web/sync.js','web/app.js','web/overlay.html','web/overlay.css','web/overlay-renderer.js','web/overlay-view.js']:
                     z.write(ROOT/name,'SIDEOUT/'+name)
             raw=buf.getvalue()
             self.send_response(200)
@@ -140,14 +140,14 @@ class Handler(SimpleHTTPRequestHandler):
         overlay=re.fullmatch(r'/overlay/([A-Za-z0-9_-]+)/?',u.path)
         if overlay:
             if not hmac.compare_digest(overlay[1],DB['readKey']):return self.reply(404,{'error':'Invalid viewing link'})
-            self.path='/index.html'
+            self.path='/overlay.html'
         if u.path.startswith('/api/'):
             return self.reply(404,{'error':'Not found'})
         if u.path in ('/phone','/phone/'): self.path='/phone.html'
         if u.path in ('/','/index.html'):
             q=parse_qs(u.query)
             reader=q.get('view',[''])[0] in ('overlay','board') and hmac.compare_digest(q.get('read',[''])[0],DB['readKey'])
-            self.path='/index.html' if self.can_edit() or reader else '/login.html'
+            self.path='/overlay.html' if reader and q.get('view',[''])[0]=='overlay' else '/index.html' if self.can_edit() or reader else '/login.html'
         if u.path=='/sideout-kit.zip' and not self.can_edit(): return self.reply(401,{'error':'Unauthorized'})
         return super().do_GET()
     def do_POST(self):

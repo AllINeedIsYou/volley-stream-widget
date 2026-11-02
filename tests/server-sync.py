@@ -31,7 +31,7 @@ with tempfile.TemporaryDirectory() as tmp:
         code,body,_=req('/api/state','PUT',data);assert code==200 and json.loads(body)['revision']==committed['revision']
         data['mutationId']='another-mutation'
         code,body,_=req('/api/state','PUT',data);assert code==409 and json.loads(body)['state']['points']==[1,0]
-        assert b'score-controls' in req('/overlay/'+info['readKey'],client=urllib.request.build_opener())[1]
+        assert b'overlay-renderer.js' in req('/overlay/'+info['readKey'],client=urllib.request.build_opener())[1]
         assert req('/overlay/wrong-key',client=urllib.request.build_opener())[0]==404
         assert req('/sync.js',client=urllib.request.build_opener())[0]==200
         data['revision']+=1;data['state']['substitutions']=[7,0];assert req('/api/state','PUT',data)[0]==400
@@ -42,7 +42,7 @@ with tempfile.TemporaryDirectory() as tmp:
         secret=json.loads((dst/'.sideout-data.json').read_text())['sessionSecret']
         expired=new_session(secret,now=time.time()-86401)
         assert req('/api/session',client=anonymous,headers={'Cookie':'sideout_session='+expired})[0]==401
-        assert b'score-controls' in req('/?view=overlay&read='+info['readKey'],client=anonymous)[1]
+        assert b'overlay-renderer.js' in req('/?view=overlay&read='+info['readKey'],client=anonymous)[1]
         assert req('/api/state?read='+info['readKey'],client=anonymous)[0]==200
         assert req('/api/state','PUT',data,client=anonymous)[0]==401
         assert req('/.sideout-data.json')[0]==404

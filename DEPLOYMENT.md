@@ -36,3 +36,12 @@ The controller renders every action immediately and batches presses while an ear
 Viewer links now use `/overlay/<viewing key>` on the same origin as the open controller; existing `/?view=overlay&read=...` links remain supported. Viewer initialization retries connectivity failures instead of presenting a demo score.
 
 Checks: `node tests/score-sync.cjs` and `python3 tests/server-sync.py` (the latter uses a temporary local server and disposable file storage).
+
+
+## Broadcast rendering
+
+Overlay routes now serve a dedicated, dependency-free SVG page. The artwork uses the whole browser source surface with a 1080-unit viewBox, proportional fitting, solid backgrounds and heavier text. It avoids the old 270px CSS scoreboard, CSS scaling/drop-shadow layers, external web fonts and unnecessary controller code. Both the short and legacy overlay URLs remain supported. New copied links include v=3 to force mobile sources to load the updated page.
+
+The source now fills its browser surface. Add or refresh the source and size the entire layer down to the intended on-stream dimensions. The app cannot override Streamlabs' capture resolution or stream encoding. Recommended source dimensions when configurable: 1920×925 for an active match with title; use proportional resizing. Long names wrap inside the scoreboard and finished matches have a taller winner footer.
+
+Validation: node tests/overlay-renderer.cjs; python3 tests/server-sync.py; browser rendering checked at 1280×720 and 432×244, including long names and winners.
