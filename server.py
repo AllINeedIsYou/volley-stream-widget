@@ -10,6 +10,7 @@ from urllib.parse import urlparse, parse_qs
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT / 'web'
 LOGIN_ATTEMPTS = {}
+OVERLAY_METRICS_LAST = None
 DATA = ROOT / '.sideout-data.json'
 LOCK = threading.RLock()
 parser = argparse.ArgumentParser(description='SIDEOUT studio')
@@ -154,6 +155,23 @@ class Handler(SimpleHTTPRequestHandler):
         path=urlparse(self.path).path
         origin=self.headers.get('Origin')
         if origin and urlparse(origin).netloc not in (self.headers.get('Host'),urlparse(LAN).netloc): return self.reply(403,{'error':'Invalid origin'})
+        if path=='/api/overlay-metrics':
+            # Geometry only, for diagnosing mobile capture. Never log access keys, IPs or user agents.
+            if not hmac.compare_digest(self.headers.get('X-Overlay-Key',''),DB['readKey']):return self.reply(401,{'error':'Unauthorized'})
+            try:
+                length=int(self.headers.get('Content-Length','0'))
+                if not 0<length<=512:return self.reply(400,{'error':'Invalid metrics'})
+                raw=json.loads(self.rfile.read(length));metrics={}
+                for field,maximum in [('width',16384),('height',16384),('visualWidth',16384),('visualHeight',16384),('dpr',8),('visualScale',10),('version',100)]:
+                    value=raw.get(field)
+                    if type(value) not in (int,float) or not 0<value<=maximum:return self.reply(400,{'error':'Invalid metrics'})
+                    metrics[field]=round(value,3)
+            except (ValueError,TypeError,AttributeError):return self.reply(400,{'error':'Invalid metrics'})
+            global OVERLAY_METRICS_LAST
+            if metrics!=OVERLAY_METRICS_LAST:
+                OVERLAY_METRICS_LAST=metrics
+                print('Overlay geometry: '+json.dumps(metrics),flush=True)
+            return self.reply(200,{'ok':True})
         if path=='/api/logout': return self.reply(200,{'ok':True},{'Set-Cookie':cookie(logout=True)})
         if path!='/api/login': return self.reply(404,{'error':'Not found'})
         import time

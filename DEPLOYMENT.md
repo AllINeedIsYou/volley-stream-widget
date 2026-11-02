@@ -48,8 +48,19 @@ Validation: node tests/overlay-renderer.cjs; python3 tests/server-sync.py; brows
 
 ## Overlay form factors and timeout clock
 
-The connection page offers vertical and horizontal sources. The horizontal source follows concept 1 (a single strip with central point tiles), selected by format=horizontal in the copied URL. The default and unrecognized format values use the existing vertical layout. Each source's URL determines its format; the controller remembers the selector in local browser storage without changing match data or other sources. Links now include v=4.
+The connection page offers vertical and horizontal sources. The horizontal source follows concept 1 (a single strip with central point tiles), selected by format=horizontal in the copied URL. The default and unrecognized format values use the existing vertical layout. Each source's URL determines its format; the controller remembers the selector in local browser storage without changing match data or other sources. Vertical links use v=4; horizontal source links use v=5.
 
-Both overlays display an active timeout using the team's color, name, 00:30 countdown and a decreasing progress bar. The horizontal artwork reserves a fixed 1600×324 viewBox for normal play, active/expired timeout, and winners, so the source does not jump or resize. The clock uses the original absolute expiry time; only its SVG label and progress width update at 100ms intervals, independently of network polling. The horizontal team panels also show two used-timeout marks and six substitution marks.
+Both overlays display an active timeout using the team's color, name, 00:30 countdown and a decreasing progress bar. The horizontal artwork reserves a fixed 1920×240 viewBox for normal play, active/expired timeout, and winners, so the source does not jump or resize. The clock uses the original absolute expiry time; only its SVG label and progress width update at 100ms intervals, independently of network polling. The horizontal team panels also show two used-timeout marks and six substitution marks.
 
 Validated using an isolated match: selector persists after reload, generated horizontal link opens, timeout counts down and returns to the party footer without changing the viewBox, and live score writes are unaffected. Current server auth/storage tests, score-sync tests and overlay renderer tests pass.
+
+
+## Streamlabs Mobile thin source frames
+
+Horizontal sources fill both axes of the browser texture using preserveAspectRatio=none. The artwork has a native 1920×240 (8:1) frame matching a full-width narrow source strip. This avoids the previous meet scaling: in a 1920×96 offscreen WebView, the old 1600×324 artwork occupied only about 474 pixels of width before scene scaling. The new source occupies all 1920 pixels and is mapped to the 8:1 frame by the editor. Do not restore meet fitting for the mobile source.
+
+The connection page's Open button adds preview=1 for horizontal sources. That view uses proportional fitting for a regular browser window. The copied source URL omits preview. Existing horizontal links also receive the new source behavior after a page refresh; the version change helps reload cached pages. Vertical geometry is unchanged.
+
+For diagnosing captures without guessing, horizontal sources send only viewport dimensions, device-pixel ratio, visual viewport dimensions/scale and renderer version to /api/overlay-metrics. The viewing key authorizes the request via a header; it is never logged. No match data, IP address, raw user agent, or personal data is included in the diagnostic message. The server retains only the last geometry in process memory and emits a sanitized geometry log when it changes. Preview pages do not report geometry. Metrics requests do not change match state.
+
+Validation included an isolated 1920×96 iframe capture mapped to an 8:1 scene frame, reproducing the earlier narrow-left output and verifying full width with the new source. On-device Streamlabs confirmation still requires the owner to refresh the URL source on the phone.

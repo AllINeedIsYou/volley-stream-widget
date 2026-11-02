@@ -34,6 +34,13 @@ with tempfile.TemporaryDirectory() as tmp:
         assert b'overlay-renderer.js' in req('/overlay/'+info['readKey'],client=urllib.request.build_opener())[1]
         assert req('/overlay/wrong-key',client=urllib.request.build_opener())[0]==404
         assert req('/sync.js',client=urllib.request.build_opener())[0]==200
+        geometry={'width':1920,'height':96,'visualWidth':1920,'visualHeight':96,'dpr':3,'visualScale':1,'version':5}
+        before_metrics=json.loads(req('/api/state')[1])
+        assert req('/api/overlay-metrics','POST',geometry,client=urllib.request.build_opener())[0]==401
+        assert req('/api/overlay-metrics','POST',geometry,client=urllib.request.build_opener(),headers={'X-Overlay-Key':info['readKey']})[0]==200
+        assert json.loads(req('/api/state')[1])==before_metrics
+        geometry['width']='bad'
+        assert req('/api/overlay-metrics','POST',geometry,headers={'X-Overlay-Key':info['readKey']})[0]==400
         data['revision']+=1;data['state']['substitutions']=[7,0];assert req('/api/state','PUT',data)[0]==400
         token=next(iter(jar)).value
         anonymous=urllib.request.build_opener()

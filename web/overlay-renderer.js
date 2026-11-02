@@ -55,52 +55,53 @@ const box=(x,y,w,h,fill,r=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}
 const label=(x,y,size,value,extra='')=>`<text x="${x}" y="${y}" font-size="${size}" ${extra}>${esc(value)}</text>`;
 function timeoutStrip(s,now,{x,y,width,height,accent,vertical=false}){
  const active=timeoutData(s,now);if(!active)return '';
- const timerWidth=vertical?154:158,padding=vertical?32:24,progressWidth=width-4;
- let html=box(x,y,width,height,'#1b2925',8)+box(x,y,6,height,accent)+box(x+width-timerWidth-12,y+10,timerWidth,height-24,accent,6);
- html+=label(x+padding,y+height*.58,vertical?28:26,`ТАЙМ-АУТ · ${s.teams[active.team].name}`,`fill="#ffffff" font-weight="800" data-max="${width-timerWidth-padding-44}"`);
- html+=label(x+width-timerWidth/2-12,y+height*.62,vertical?36:38,clockText(active.seconds),'fill="#10190f" text-anchor="middle" font-weight="800" data-timeout-clock');
- html+=box(x+2,y+height-6,progressWidth,6,'#34463d');
- html+=`<rect x="${x+2}" y="${y+height-6}" width="${progressWidth*active.fraction}" height="6" fill="${accent}" data-timeout-progress data-progress-max="${progressWidth}"/>`;
+ const compact=height<=56,timerWidth=compact?136:vertical?154:158,padding=vertical?32:24,progressWidth=width-4,progressHeight=compact?4:6;
+ let html=box(x,y,width,height,'#1b2925',8)+box(x,y,6,height,accent)+box(x+width-timerWidth-12,y+(compact?6:10),timerWidth,height-(compact?16:24),accent,6);
+ html+=label(x+padding,y+height*.58,compact?24:vertical?28:26,`ТАЙМ-АУТ · ${s.teams[active.team].name}`,`fill="#ffffff" font-weight="800" data-max="${width-timerWidth-padding-44}"`);
+ html+=label(x+width-timerWidth/2-12,y+height*.62,compact?28:vertical?36:38,clockText(active.seconds),'fill="#10190f" text-anchor="middle" font-weight="800" data-timeout-clock');
+ html+=box(x+2,y+height-progressHeight,progressWidth,progressHeight,'#34463d');
+ html+=`<rect x="${x+2}" y="${y+height-progressHeight}" width="${progressWidth*active.fraction}" height="${progressHeight}" fill="${accent}" data-timeout-progress data-progress-max="${progressWidth}"/>`;
  return `<g data-timeout-until="${active.until}">${html}</g>`;
 }
 function horizontalMarkup(s,now=Date.now()){
- const width=1600,height=324,rowY=48,rowH=184,order=s.swapped?[1,0]:[0,1];
+ // Mobile source frame: 1920x240 matches a full-width strip in a 16:9 scene.
+ const width=1920,height=240,rowY=34,rowH=146,order=s.swapped?[1,0]:[0,1];
  const winner=s.ended&&s.sets[0]!==s.sets[1]?(s.sets[0]>s.sets[1]?0:1):null;
  let html='';
  if(s.showTitle){
-  const chipWidth=Math.min(680,Math.max(160,Array.from(s.tournament).length*18+48));
-  html+=box(0,0,chipWidth,42,'#d4f891',6)+label(24,29,22,s.tournament.toLocaleUpperCase('ru'),`fill="#18230f" font-weight="800" letter-spacing="1" data-max="${chipWidth-48}"`);
+  const chipWidth=Math.min(680,Math.max(150,Array.from(s.tournament).length*15+40));
+  html+=box(0,0,chipWidth,28,'#d4f891',4)+label(20,21,18,s.tournament.toLocaleUpperCase('ru'),`fill="#18230f" font-weight="800" letter-spacing="1" data-max="${chipWidth-40}"`);
  }
- html+=box(0,rowY,width,rowH,'#141b1c',6);
+ html+=box(0,rowY,width,rowH,'#141b1c',4);
  for(const [position,team] of order.entries()){
-  const left=position===0,c=color(s.teams[team].color),x=left?42:1558,anchor=left?'start':'end',lines=nameLines(s.teams[team].name);
-  html+=box(left?0:1590,rowY,10,rowH,c);
-  const max=winner===team?364:432;
-  lines.forEach((line,index)=>{html+=label(x,rowY+(lines.length===1?70:48+index*42),lines.length===1?44:36,line,`fill="#ffffff" font-weight="800" text-anchor="${anchor}" data-max="${max}"`)});
-  if(winner===team){const crownX=left?422:1126;html+=`<path d="M2 4 6 7 10 1 14 7 18 4 16 12H4L2 4Zm2 10h12" transform="translate(${crownX} ${rowY+24}) scale(2.6)" fill="#f7d57e" stroke="#f7d57e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`}
-  html+=label(x,rowY+136,22,`ЗАМЕНЫ ${s.substitutions?.[team]||0}/6`,`fill="#d1dcd6" font-weight="700" text-anchor="${anchor}"`);
-  const barsX=left?42:1374;
-  for(let i=0;i<6;i++)html+=box(barsX+i*32,rowY+150,24,5,i<(s.substitutions?.[team]||0)?c:'#34413d',2);
-  const metaX=left?338:1160;
-  html+=label(metaX,rowY+122,16,'ТАЙМ-АУТЫ','fill="#bdccc6" font-weight="700"');
-  for(let i=0;i<2;i++)html+=`<circle cx="${metaX+18+i*35}" cy="${rowY+149}" r="9" fill="${i<(s.timeouts?.[team]||0)?c:'none'}" stroke="${c}" stroke-width="2"/>`;
-  const setX=left?540:1060,scoreX=left?600:800;
-  html+=label(setX,rowY+78,46,s.sets[team],'fill="#e4ece8" text-anchor="middle" font-weight="800"');
-  html+=label(setX,rowY+114,17,'ПАРТИИ','fill="#bdccc6" text-anchor="middle" font-weight="700"');
-  html+=box(scoreX,rowY,200,rowH,c)+label(scoreX+100,rowY+132,s.points[team]>=100?92:112,s.points[team],'fill="#111b13" text-anchor="middle" font-weight="800"');
+  const left=position===0,c=color(s.teams[team].color),x=left?40:1880,anchor=left?'start':'end',lines=nameLines(s.teams[team].name);
+  html+=box(left?0:1910,rowY,10,rowH,c);
+  const max=winner===team?480:540;
+  lines.forEach((line,index)=>{html+=label(x,rowY+(lines.length===1?60:36+index*32),lines.length===1?44:30,line,`fill="#ffffff" font-weight="800" text-anchor="${anchor}" data-max="${max}"`)});
+  if(winner===team){const crownX=left?538:1326;html+=`<path d="M2 4 6 7 10 1 14 7 18 4 16 12H4L2 4Zm2 10h12" transform="translate(${crownX} ${rowY+20}) scale(2.6)" fill="#f7d57e" stroke="#f7d57e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`}
+  html+=label(x,rowY+112,24,`ЗАМЕНЫ ${s.substitutions?.[team]||0}/6`,`fill="#e0e9e4" font-weight="800" text-anchor="${anchor}"`);
+  const barsX=left?40:1696;
+  for(let i=0;i<6;i++)html+=box(barsX+i*32,rowY+126,24,4,i<(s.substitutions?.[team]||0)?c:'#34413d',2);
+  const metaX=left?438:1340;
+  html+=label(metaX,rowY+100,18,'ТАЙМ-АУТЫ','fill="#d0ddd5" font-weight="800"');
+  for(let i=0;i<2;i++)html+=`<circle cx="${metaX+18+i*36}" cy="${rowY+126}" r="8" fill="${i<(s.timeouts?.[team]||0)?c:'none'}" stroke="${c}" stroke-width="2"/>`;
+  const setX=left?675:1245,scoreX=left?750:960;
+  html+=label(setX,rowY+66,42,s.sets[team],'fill="#e4ece8" text-anchor="middle" font-weight="800"');
+  html+=label(setX,rowY+102,18,'ПАРТИИ','fill="#d0ddd5" text-anchor="middle" font-weight="800"');
+  html+=box(scoreX,rowY,210,rowH,c)+label(scoreX+105,rowY+108,s.points[team]>=100?82:100,s.points[team],'fill="#111b13" text-anchor="middle" font-weight="800"');
  }
  const active=timeoutData(s,now);
  if(s.ended){
-  html+=box(0,244,width,72,'#1c241f',6)+box(0,244,width,3,'#f7d57e');
-  html+=label(28,273,20,'МАТЧ ЗАВЕРШЁН','fill="#c3cec6" font-weight="700"');
-  html+=label(28,307,28,`Победители: ${winner===null?'':s.teams[winner].name}`,'fill="#f7d57e" font-weight="800" data-max="1544"');
+  html+=box(0,188,width,48,'#1c241f',4)+box(0,188,width,3,'#f7d57e');
+  html+=label(24,208,16,'МАТЧ ЗАВЕРШЁН','fill="#c3cec6" font-weight="800"');
+  html+=label(24,231,24,`Победители: ${winner===null?'':s.teams[winner].name}`,'fill="#f7d57e" font-weight="800" data-max="1872"');
  }else if(active){
-  html+=timeoutStrip(s,now,{x:300,y:244,width:1000,height:72,accent:color(s.teams[active.team].color)});
+  html+=timeoutStrip(s,now,{x:460,y:188,width:1000,height:48,accent:color(s.teams[active.team].color)});
  }else{
-  html+=box(610,252,380,48,'#202e28',6)+label(800,284,24,`${Math.min(s.finishedSets.length+1,5)} ПАРТИЯ · ДО ${s.sets.every(n=>n===2)?15:25}`,'fill="#d9e5dc" text-anchor="middle" font-weight="800"');
+  html+=box(770,194,380,40,'#202e28',4)+label(960,222,24,`${Math.min(s.finishedSets.length+1,5)} ПАРТИЯ · ДО ${s.sets.every(n=>n===2)?15:25}`,'fill="#e5eee8" text-anchor="middle" font-weight="800"');
  }
  const summary=`${s.teams[order[0]].name} ${s.points[order[0]]} : ${s.points[order[1]]} ${s.teams[order[1]].name}`;
- return `<svg xmlns="http://www.w3.org/2000/svg" class="broadcast-scoreboard" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMinYMin meet" role="img" aria-label="${esc(summary)}" font-family="Arial, Helvetica, sans-serif" style="font-variant-numeric:tabular-nums"><title>${esc(summary)}</title>${html}</svg>`;
+ return `<svg xmlns="http://www.w3.org/2000/svg" class="broadcast-scoreboard" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="img" aria-label="${esc(summary)}" font-family="Arial, Helvetica, sans-serif" style="font-variant-numeric:tabular-nums"><title>${esc(summary)}</title>${html}</svg>`;
 }
 function markup(s,now=Date.now(),format='vertical'){return format==='horizontal'?horizontalMarkup(s,now):verticalMarkup(s,now)}
 function updateClock(container,now=Date.now()){
