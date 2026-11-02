@@ -8,9 +8,9 @@
 - Source: private https://github.com/AllINeedIsYou/volley-stream-widget
 - Delivery: https://github.com/AllINeedIsYou/volley-stream-widget-deploy
 
-Render has no GitHub account integration, so it cannot clone the private repository directly. The delivery repository contains only a generic bootstrap and an encrypted source snapshot. No application source or runtime credentials are public. Keep it this way unless the owner explicitly changes source visibility.
+Render has no GitHub account integration, so it cannot clone the private repository directly. The delivery repository contains a generic bootstrap and a legacy encrypted snapshot. New runtime releases are passed only through private Render environment values, so application source and runtime credentials remain private. Keep it this way unless the owner explicitly changes source visibility.
 
-Render decrypts the bundle during its build using BUNDLE_KEY from its environment. DATABASE_URL, SIDEOUT_PASSWORD_HASH, COOKIE_SECURE=true, PYTHONUNBUFFERED=1, and BUNDLE_KEY are configured in Render. Never commit or print their values.
+Render decrypts the bundle from BUNDLE_PART_1 through BUNDLE_PART_8 during its build using BUNDLE_KEY from its environment. DATABASE_URL, SIDEOUT_PASSWORD_HASH, COOKIE_SECURE=true, PYTHONUNBUFFERED=1, and BUNDLE_KEY are configured in Render. Never commit or print their values.
 
 Build command: pip install -r bootstrap-requirements.txt && python bootstrap.py && pip install -r app/requirements.txt
 Start command: python app/server.py --no-browser
@@ -20,7 +20,7 @@ Start command: python app/server.py --no-browser
 1. Change, test, commit and push the private source repository.
 2. Package the tracked source files (use git ls-files -z to preserve UTF-8 filenames), excluding Git metadata, local state, environment files and virtual environments.
 3. Encrypt that ZIP with AES-256-GCM using the existing BUNDLE_KEY decoded from base64. Use a fresh random 12-byte nonce and authenticated data `volley-deploy-v1`. Delivery format: nonce (12 bytes), authentication tag (16 bytes), encrypted ZIP.
-4. Update app.enc in the delivery repository, commit and push. The bootstrap validates the tag and archive paths during the build.
+4. Base64-encode the encrypted bundle and split it into parts of at most 30,000 characters. Merge BUNDLE_KEY and BUNDLE_PART_1 through BUNDLE_PART_8 into the existing Render service environment; clear unused parts by setting them to empty strings. Never publish a new runtime snapshot in the public delivery repository. The bootstrap validates the tag and archive paths during the build.
 5. Auto-deploy is disabled because this service uses a public repository URL without a GitHub integration. Trigger one deployment manually with Render, monitor that exact deployment until `live`, verify /healthz and login, and confirm persisted state survives.
 
 The build key is retained only in the Render secret environment. Obtain it through an authorized secure environment access path for future builds; never add it to this repository or a command line.
