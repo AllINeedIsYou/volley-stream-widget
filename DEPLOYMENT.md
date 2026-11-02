@@ -73,3 +73,8 @@ Both source links now use v=6. Geometry and form-factor behavior remain unchange
 Do not confuse vector artwork dimensions with the native capture buffer resolution. Actual phone diagnostics for v5 showed width=640, height=72–117, devicePixelRatio=2.75 and visualScale=0.364. Their product suggests roughly a 640-pixel-wide captured surface, subsequently enlarged by the scene. The site can improve typography and avoid an extra page zoom; it cannot force Streamlabs Mobile to allocate a 1920-pixel buffer or change stream encoding. Native-resolution quality at full scene width requires a sufficiently high-resolution capture in the streaming application. Increasing SVG viewBox or adding a high-resolution canvas alone cannot recover detail after the app captures a small bitmap.
 
 Geometry diagnostics now cover both formats; version is 6. No new match data or personal information is collected. Source/frame sizing, keys, persistence, controller behavior and existing links are retained. Browser checks compare both formats at 640px capture width and cover real font loading, bounds, long team names, timeout and winner states. On-device capture improvement after this update still needs confirmation; do not claim pixel-perfect phone output based only on desktop screenshots.
+
+
+## Restore full-width horizontal source, version 8
+
+At the owner's explicit request, the compact 960×240 single-layer change was reverted. Horizontal artwork is restored exactly to the previous 1920×240 (8:1) v6 layout, including typography, substitutions, timeout and winner behavior. The compact connection-page label and sizing note were removed. Horizontal copied links use v=8 to reload cached mobile sources; vertical links stay v=6. Existing viewing keys and match state are unchanged.
