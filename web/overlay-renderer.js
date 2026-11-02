@@ -64,41 +64,41 @@ function timeoutStrip(s,now,{x,y,width,height,accent,vertical=false}){
  return `<g data-timeout-until="${active.until}">${html}</g>`;
 }
 function horizontalMarkup(s,now=Date.now()){
- // One compact 4:1 layer: fit near half the scene width, so a 640px capture is not tripled.
- const width=960,height=240,rowY=34,rowH=146,order=s.swapped?[1,0]:[0,1];
+ // Mobile source frame: 1920x240 matches a full-width strip in a 16:9 scene.
+ const width=1920,height=240,rowY=34,rowH=146,order=s.swapped?[1,0]:[0,1];
  const winner=s.ended&&s.sets[0]!==s.sets[1]?(s.sets[0]>s.sets[1]?0:1):null;
  let html='';
  if(s.showTitle){
-  const chipWidth=Math.min(580,Math.max(150,Array.from(s.tournament).length*15+40));
+  const chipWidth=Math.min(680,Math.max(150,Array.from(s.tournament).length*15+40));
   html+=box(0,0,chipWidth,28,'#d4f891',4)+label(20,22,22,s.tournament.toLocaleUpperCase('ru'),`fill="#18230f" font-weight="800" letter-spacing="1" data-max="${chipWidth-40}"`);
  }
  html+=box(0,rowY,width,rowH,'#141b1c',4);
  for(const [position,team] of order.entries()){
-  const left=position===0,c=color(s.teams[team].color),x=left?22:938,anchor=left?'start':'end',lines=nameLines(s.teams[team].name);
-  html+=box(left?0:950,rowY,10,rowH,c);
-  const max=winner===team?216:260;
-  lines.forEach((line,index)=>{html+=label(x,rowY+(lines.length===1?60:34+index*34),lines.length===1?40:28,line,`fill="#ffffff" font-weight="800" text-anchor="${anchor}" data-max="${max}"`)});
-  if(winner===team){const crownX=left?260:660;html+=`<path d="M2 4 6 7 10 1 14 7 18 4 16 12H4L2 4Zm2 10h12" transform="translate(${crownX} ${rowY+20}) scale(2)" fill="#f7d57e" stroke="#f7d57e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`}
+  const left=position===0,c=color(s.teams[team].color),x=left?40:1880,anchor=left?'start':'end',lines=nameLines(s.teams[team].name);
+  html+=box(left?0:1910,rowY,10,rowH,c);
+  const max=winner===team?480:540;
+  lines.forEach((line,index)=>{html+=label(x,rowY+(lines.length===1?62:36+index*36),lines.length===1?52:36,line,`fill="#ffffff" font-weight="800" text-anchor="${anchor}" data-max="${max}"`)});
+  if(winner===team){const crownX=left?538:1326;html+=`<path d="M2 4 6 7 10 1 14 7 18 4 16 12H4L2 4Zm2 10h12" transform="translate(${crownX} ${rowY+20}) scale(2.6)" fill="#f7d57e" stroke="#f7d57e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`}
   html+=label(x,rowY+112,28,`ЗАМЕНЫ ${s.substitutions?.[team]||0}/6`,`fill="#e0e9e4" font-weight="800" text-anchor="${anchor}"`);
-  const barsX=left?22:824;
-  for(let i=0;i<6;i++)html+=box(barsX+i*20,rowY+126,14,6,i<(s.substitutions?.[team]||0)?c:'#34413d',2);
-  const metaX=left?184:680;
-  html+=label(metaX,rowY+100,18,'ТАЙМ-АУТЫ','fill="#d0ddd5" font-weight="800"');
-  for(let i=0;i<2;i++)html+=`<circle cx="${metaX+16+i*30}" cy="${rowY+126}" r="10" fill="${i<(s.timeouts?.[team]||0)?c:'none'}" stroke="${c}" stroke-width="3"/>`;
-  const setX=left?328:632,scoreX=left?360:480;
+  const barsX=left?40:1696;
+  for(let i=0;i<6;i++)html+=box(barsX+i*32,rowY+126,24,6,i<(s.substitutions?.[team]||0)?c:'#34413d',2);
+  const metaX=left?438:1340;
+  html+=label(metaX,rowY+100,24,'ТАЙМ-АУТЫ','fill="#d0ddd5" font-weight="800"');
+  for(let i=0;i<2;i++)html+=`<circle cx="${metaX+18+i*36}" cy="${rowY+126}" r="10" fill="${i<(s.timeouts?.[team]||0)?c:'none'}" stroke="${c}" stroke-width="3"/>`;
+  const setX=left?675:1245,scoreX=left?750:960;
   html+=label(setX,rowY+66,42,s.sets[team],'fill="#e4ece8" text-anchor="middle" font-weight="800"');
-  html+=label(setX,rowY+106,18,'СЕТЫ','fill="#d0ddd5" text-anchor="middle" font-weight="800"');
-  html+=box(scoreX,rowY,120,rowH,c)+label(scoreX+60,rowY+112,s.points[team]>=100?72:108,s.points[team],'fill="#111b13" text-anchor="middle" font-weight="800"');
+  html+=label(setX,rowY+106,24,'ПАРТИИ','fill="#d0ddd5" text-anchor="middle" font-weight="800"');
+  html+=box(scoreX,rowY,210,rowH,c)+label(scoreX+105,rowY+112,s.points[team]>=100?90:116,s.points[team],'fill="#111b13" text-anchor="middle" font-weight="800"');
  }
  const active=timeoutData(s,now);
  if(s.ended){
   html+=box(0,188,width,48,'#1c241f',4)+box(0,188,width,3,'#f7d57e');
   html+=label(24,208,16,'МАТЧ ЗАВЕРШЁН','fill="#c3cec6" font-weight="800"');
-  html+=label(24,231,24,`Победители: ${winner===null?'':s.teams[winner].name}`,'fill="#f7d57e" font-weight="800" data-max="912"');
+  html+=label(24,231,24,`Победители: ${winner===null?'':s.teams[winner].name}`,'fill="#f7d57e" font-weight="800" data-max="1872"');
  }else if(active){
-  html+=timeoutStrip(s,now,{x:0,y:188,width,height:48,accent:color(s.teams[active.team].color)});
+  html+=timeoutStrip(s,now,{x:460,y:188,width:1000,height:48,accent:color(s.teams[active.team].color)});
  }else{
-  html+=box(320,194,320,40,'#202e28',4)+label(480,223,28,`${Math.min(s.finishedSets.length+1,5)} ПАРТИЯ · ДО ${s.sets.every(n=>n===2)?15:25}`,'fill="#e5eee8" text-anchor="middle" font-weight="800"');
+  html+=box(770,194,380,40,'#202e28',4)+label(960,223,28,`${Math.min(s.finishedSets.length+1,5)} ПАРТИЯ · ДО ${s.sets.every(n=>n===2)?15:25}`,'fill="#e5eee8" text-anchor="middle" font-weight="800"');
  }
  const summary=`${s.teams[order[0]].name} ${s.points[order[0]]} : ${s.points[order[1]]} ${s.teams[order[1]].name}`;
  return `<svg xmlns="http://www.w3.org/2000/svg" class="broadcast-scoreboard" width="100%" height="100%" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="img" aria-label="${esc(summary)}" font-family="Scoreboard, Arial, Helvetica, sans-serif" style="font-variant-numeric:tabular-nums"><title>${esc(summary)}</title>${html}</svg>`;
