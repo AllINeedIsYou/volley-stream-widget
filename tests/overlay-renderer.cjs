@@ -16,7 +16,7 @@ assert.equal(active.match(/viewBox="([^"]+)"/)[1],expired.match(/viewBox="([^"]+
 assert.ok(active.includes('00:30')&&active.includes('ТАЙМ-АУТ · Север')&&active.includes('data-timeout-progress'));
 assert.ok(V.markup(h,30500,'horizontal').includes('00:01'));assert.ok(!expired.includes('data-timeout-clock'));
 assert.ok(normal.includes('3/6')&&normal.includes('ТАЙМ-АУТЫ'));
-assert.ok(normal.includes('viewBox="0 0 1920 240"'));assert.ok(normal.includes('preserveAspectRatio="none"'));
+assert.ok(normal.includes('viewBox="0 0 960 240"'));assert.ok(normal.includes('preserveAspectRatio="none"'));
 assert.ok(V.markup(h,1000,'vertical').includes('preserveAspectRatio="xMinYMin meet"'));
 h.swapped=true;assert.ok(V.markup(h,1000,'horizontal').includes('aria-label="Импульс 2 : 13 Север"'));
 h.ended=true;h.sets=[3,0];assert.ok(V.markup(h,1000,'horizontal').includes('Победители: Север'));assert.ok(!V.markup(h,1000,'horizontal').includes('data-timeout-clock'));
