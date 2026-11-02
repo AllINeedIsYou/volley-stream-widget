@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """SIDEOUT LAN server. Python 3.10+, standard library only."""
-import argparse, hmac, io, json, os, secrets, socket, subprocess, sys, threading, webbrowser, zipfile, signal
+import argparse, hmac, io, json, os, secrets, socket, subprocess, sys, threading, webbrowser, zipfile, signal, re
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 from storage import SnapshotStore, StateConflict
@@ -129,7 +129,7 @@ class Handler(SimpleHTTPRequestHandler):
         if u.path=='/sideout-kit.zip' and not (WEB/'sideout-kit.zip').exists():
             buf=io.BytesIO()
             with zipfile.ZipFile(buf,'w',zipfile.ZIP_DEFLATED) as z:
-                for name in ['server.py','auth.py','storage.py','initial-state.json','README.md','Запустить SIDEOUT.command','START.bat','web/index.html','web/login.html','web/phone.html','web/style.css','web/engine.js','web/app.js']:
+                for name in ['server.py','auth.py','storage.py','initial-state.json','README.md','Запустить SIDEOUT.command','START.bat','web/index.html','web/login.html','web/phone.html','web/style.css','web/engine.js','web/sync.js','web/app.js']:
                     z.write(ROOT/name,'SIDEOUT/'+name)
             raw=buf.getvalue()
             self.send_response(200)
@@ -137,6 +137,10 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header('Content-Length',str(len(raw)))
             self.end_headers()
             return self.wfile.write(raw)
+        overlay=re.fullmatch(r'/overlay/([A-Za-z0-9_-]+)/?',u.path)
+        if overlay:
+            if not hmac.compare_digest(overlay[1],DB['readKey']):return self.reply(404,{'error':'Invalid viewing link'})
+            self.path='/index.html'
         if u.path.startswith('/api/'):
             return self.reply(404,{'error':'Not found'})
         if u.path in ('/phone','/phone/'): self.path='/phone.html'
@@ -177,14 +181,18 @@ class Handler(SimpleHTTPRequestHandler):
             if not 0<length<=2_000_000:return self.reply(413,{'error':'Request too large'})
             data=json.loads(self.rfile.read(length))
             if not valid_state(data.get('state')):return self.reply(400,{'error':'Invalid state'})
+            mutation=data.get('mutationId')
+            if mutation is not None and (not isinstance(mutation,str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,100}',mutation)):return self.reply(400,{'error':'Invalid mutation id'})
         except (ValueError,TypeError,AttributeError):return self.reply(400,{'error':'Invalid JSON'})
         with LOCK:
-            if data.get('revision')!=DB['revision']:return self.reply(409,{'error':'Revision conflict'})
-            candidate={**DB,'revision':DB['revision']+1,'state':data['state']}
+            if mutation and mutation in DB.get('appliedMutations',[]):return self.reply(200,{'revision':DB['revision'],'state':DB['state']})
+            if data.get('revision')!=DB['revision']:return self.reply(409,{'error':'Revision conflict','revision':DB['revision'],'state':DB['state']})
+            candidate={**DB,'revision':DB['revision']+1,'state':data['state'],'appliedMutations':(DB.get('appliedMutations',[])+([mutation] if mutation else []))[-128:]}
             try:save(candidate,DB['revision'])
             except StateConflict as conflict:
                 DB.update(conflict.current)
-                return self.reply(409,{'error':'Revision conflict'})
+                if mutation and mutation in DB.get('appliedMutations',[]):return self.reply(200,{'revision':DB['revision'],'state':DB['state']})
+                return self.reply(409,{'error':'Revision conflict','revision':DB['revision'],'state':DB['state']})
             except Exception:return self.reply(503,{'error':'Cannot save state'})
             DB.update(candidate)
             return self.reply(200,{'revision':DB['revision'],'state':DB['state']})

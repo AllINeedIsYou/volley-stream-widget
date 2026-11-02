@@ -28,3 +28,11 @@ The build key is retained only in the Render secret environment. Obtain it throu
 The PostgreSQL JSON snapshot contains the current match, history, revision, stable viewing key and session-signing secret. GET polls use the process cache; only changes write to PostgreSQL. Viewing responses omit undo/history. Conditional polling returns 304 for unchanged revisions. A stale writer receives 409.
 
 Free Render instances sleep after 15 idle minutes and share 750 running hours per calendar month across the workspace (including DeathLine). There is no fixed project-expiration date. Neon Free has its own persistent-storage and compute quotas.
+
+## Immediate controls and retry safety
+
+The controller renders every action immediately and batches presses while an earlier save is in flight. A durable PUT includes a stable mutation ID; its last 128 IDs are retained with the snapshot, so a retry after a lost response does not apply a score twice. A conflicting controller restores the latest server snapshot and displays an explanation. Delayed polls cannot overwrite pending presses. Closing a page with unsaved changes displays the browser's leave-page confirmation.
+
+Viewer links now use `/overlay/<viewing key>` on the same origin as the open controller; existing `/?view=overlay&read=...` links remain supported. Viewer initialization retries connectivity failures instead of presenting a demo score.
+
+Checks: `node tests/score-sync.cjs` and `python3 tests/server-sync.py` (the latter uses a temporary local server and disposable file storage).

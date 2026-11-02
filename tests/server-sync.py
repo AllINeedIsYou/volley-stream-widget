@@ -1,0 +1,56 @@
+import hashlib,http.cookiejar,json,pathlib,secrets,shutil,socket,subprocess,sys,tempfile,time,urllib.request,urllib.error,os
+src=pathlib.Path(__file__).resolve().parents[1]
+with tempfile.TemporaryDirectory() as tmp:
+    dst=pathlib.Path(tmp)
+    for f in ['server.py','auth.py','storage.py','initial-state.json','README.md','Запустить SIDEOUT.command','START.bat']:shutil.copy(src/f,dst/f)
+    shutil.copytree(src/'web',dst/'web')
+    sock=socket.socket();sock.bind(('127.0.0.1',0));port=sock.getsockname()[1];sock.close()
+    salt=secrets.token_hex(16);password='test-password-for-checks'
+    env={**os.environ,'SIDEOUT_PASSWORD_HASH':salt+':'+hashlib.pbkdf2_hmac('sha256',password.encode(),bytes.fromhex(salt),100000).hex()}
+    process=subprocess.Popen([sys.executable,str(dst/'server.py'),'--port',str(port),'--no-browser'],env=env,stdout=subprocess.DEVNULL)
+    try:
+        base=f'http://127.0.0.1:{port}';jar=http.cookiejar.CookieJar();opener=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+        for _ in range(50):
+            try:urllib.request.urlopen(base);break
+            except OSError:time.sleep(.05)
+        def req(path,method='GET',body=None,client=opener,headers=None):
+            r=urllib.request.Request(base+path,data=json.dumps(body).encode() if body is not None else None,method=method,headers={'Content-Type':'application/json',**(headers or {})})
+            try:
+                with client.open(r) as response:return response.status,response.read(),response.headers
+            except urllib.error.HTTPError as e:return e.code,e.read(),e.headers
+        assert b'login-form' in req('/')[1]
+        assert req('/api/info')[0]==401 and req('/api/state')[0]==401 and req('/sideout-kit.zip')[0]==401
+        assert req('/api/login','POST',{'password':'wrong'})[0]==401
+        code,_,headers=req('/api/login','POST',{'password':password});assert code==200
+        assert 'Max-Age=86400' in headers['Set-Cookie'] and 'HttpOnly' in headers['Set-Cookie']
+        assert b'score-controls' in req('/')[1] and req('/api/session')[0]==200
+        info=json.loads(req('/api/info')[1]);assert info['canEdit'] and info['readKey']
+        data=json.loads(req('/api/state')[1]);data['state']['substitutions']=[6,2];data['state']['points']=[1,0]
+        data['mutationId']='test-response-lost-1'
+        code,body,_=req('/api/state','PUT',data);assert code==200;committed=json.loads(body)
+        code,body,_=req('/api/state','PUT',data);assert code==200 and json.loads(body)['revision']==committed['revision']
+        data['mutationId']='another-mutation'
+        code,body,_=req('/api/state','PUT',data);assert code==409 and json.loads(body)['state']['points']==[1,0]
+        assert b'score-controls' in req('/overlay/'+info['readKey'],client=urllib.request.build_opener())[1]
+        assert req('/overlay/wrong-key',client=urllib.request.build_opener())[0]==404
+        assert req('/sync.js',client=urllib.request.build_opener())[0]==200
+        data['revision']+=1;data['state']['substitutions']=[7,0];assert req('/api/state','PUT',data)[0]==400
+        token=next(iter(jar)).value
+        anonymous=urllib.request.build_opener()
+        assert req('/api/session',client=anonymous,headers={'Cookie':'sideout_session='+token[:-1]+'x'})[0]==401
+        sys.path.insert(0,str(dst));from auth import new_session
+        secret=json.loads((dst/'.sideout-data.json').read_text())['sessionSecret']
+        expired=new_session(secret,now=time.time()-86401)
+        assert req('/api/session',client=anonymous,headers={'Cookie':'sideout_session='+expired})[0]==401
+        assert b'score-controls' in req('/?view=overlay&read='+info['readKey'],client=anonymous)[1]
+        assert req('/api/state?read='+info['readKey'],client=anonymous)[0]==200
+        assert req('/api/state','PUT',data,client=anonymous)[0]==401
+        assert req('/.sideout-data.json')[0]==404
+        assert req('/sideout-kit.zip')[0]==200
+        process.terminate();process.wait()
+        process=subprocess.Popen([sys.executable,str(dst/'server.py'),'--port',str(port),'--no-browser'],env=env,stdout=subprocess.DEVNULL);time.sleep(.2)
+        assert req('/api/session')[0]==200
+        assert json.loads(req('/api/state')[1])['state']['substitutions']==[6,2]
+        assert req('/api/logout','POST',{})[0]==200 and req('/api/session')[0]==401
+        print('Local auth checks passed: password, protected routes, 24h cookie, expiry, tampering, restart, logout, read-only overlay, state persistence.')
+    finally:process.terminate();process.wait()
