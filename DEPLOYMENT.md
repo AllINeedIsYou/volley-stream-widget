@@ -78,3 +78,10 @@ Geometry diagnostics now cover both formats; version is 6. No new match data or 
 ## Restore full-width horizontal source, version 8
 
 At the owner's explicit request, the compact 960×240 single-layer change was reverted. Horizontal artwork is restored exactly to the previous 1920×240 (8:1) v6 layout, including typography, substitutions, timeout and winner behavior. The compact connection-page label and sizing note were removed. Horizontal copied links use v=8 to reload cached mobile sources; vertical links stay v=6. Existing viewing keys and match state are unchanged.
+
+
+## Larger horizontal elements, version 9
+
+At the owner's request, the full-width 1920×240 horizontal form is retained while its contents are enlarged. Single-line team names 52→64, two-line names 36→44, points 116→140 (three-digit 90→108), set counts 42→62, substitutions 28→42, timeout captions 24→36, timeout circles r10→r16, substitution bars 24×6→32×10, title 22→32 and party footer 28→38. Main rows use more of the existing frame; viewBox and source aspect remain 8:1. Winner text and active timeout labels/clocks are enlarged too. A dedicated large option in timeoutStrip applies only to horizontal sources; vertical output is byte-identical to v8 for normal, timeout, winner and long-name cases.
+
+Horizontal copied links use v=9; vertical links stay v=6. Browser checks at 640×80 cover ordinary play, active timeout, winner crowns, 36-character team names, long tournament titles and three-digit scores. Renderer behavior checks pass. No capture-resolution increase is claimed; the goal is larger character shapes and indicators inside the same source surface.
