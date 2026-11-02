@@ -6,3 +6,5 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent
 .broadcast-scoreboard{display:block;width:100%;height:100%;overflow:hidden}
 #overlay-warning{position:fixed;left:12px;bottom:8px;max-width:calc(100% - 24px);padding:8px 12px;background:#182119;color:#f5d994;font:700 16px Arial,sans-serif}
 #overlay-warning:empty{display:none}
+
+[data-timeout-progress]{transition:width 100ms linear}

@@ -45,3 +45,11 @@ Overlay routes now serve a dedicated, dependency-free SVG page. The artwork uses
 The source now fills its browser surface. Add or refresh the source and size the entire layer down to the intended on-stream dimensions. The app cannot override Streamlabs' capture resolution or stream encoding. Recommended source dimensions when configurable: 1920×925 for an active match with title; use proportional resizing. Long names wrap inside the scoreboard and finished matches have a taller winner footer.
 
 Validation: node tests/overlay-renderer.cjs; python3 tests/server-sync.py; browser rendering checked at 1280×720 and 432×244, including long names and winners.
+
+## Overlay form factors and timeout clock
+
+The connection page offers vertical and horizontal sources. The horizontal source follows concept 1 (a single strip with central point tiles), selected by format=horizontal in the copied URL. The default and unrecognized format values use the existing vertical layout. Each source's URL determines its format; the controller remembers the selector in local browser storage without changing match data or other sources. Links now include v=4.
+
+Both overlays display an active timeout using the team's color, name, 00:30 countdown and a decreasing progress bar. The horizontal artwork reserves a fixed 1600×324 viewBox for normal play, active/expired timeout, and winners, so the source does not jump or resize. The clock uses the original absolute expiry time; only its SVG label and progress width update at 100ms intervals, independently of network polling. The horizontal team panels also show two used-timeout marks and six substitution marks.
+
+Validated using an isolated match: selector persists after reload, generated horizontal link opens, timeout counts down and returns to the party footer without changing the viewBox, and live score writes are unaffected. Current server auth/storage tests, score-sync tests and overlay renderer tests pass.
