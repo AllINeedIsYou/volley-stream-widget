@@ -1,4 +1,4 @@
-import hashlib,http.cookiejar,json,pathlib,secrets,shutil,socket,subprocess,sys,tempfile,time,urllib.request,urllib.error,os
+import io,zipfile,hashlib,http.cookiejar,json,pathlib,secrets,shutil,socket,subprocess,sys,tempfile,time,urllib.request,urllib.error,os
 src=pathlib.Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory() as tmp:
     dst=pathlib.Path(tmp)
@@ -53,7 +53,12 @@ with tempfile.TemporaryDirectory() as tmp:
         assert req('/api/state?read='+info['readKey'],client=anonymous)[0]==200
         assert req('/api/state','PUT',data,client=anonymous)[0]==401
         assert req('/.sideout-data.json')[0]==404
-        assert req('/sideout-kit.zip')[0]==200
+        code,font,_=req('/fonts/scoreboard-800.woff2',client=anonymous)
+        assert code==200 and font[:4]==b'wOF2'
+        code,kit,_=req('/sideout-kit.zip');assert code==200
+        with zipfile.ZipFile(io.BytesIO(kit)) as archive:
+            assert archive.read('SIDEOUT/web/fonts/scoreboard-800.woff2')==font
+            assert b'SIL OPEN FONT LICENSE' in archive.read('SIDEOUT/web/fonts/OFL.txt')
         process.terminate();process.wait()
         process=subprocess.Popen([sys.executable,str(dst/'server.py'),'--port',str(port),'--no-browser'],env=env,stdout=subprocess.DEVNULL);time.sleep(.2)
         assert req('/api/session')[0]==200

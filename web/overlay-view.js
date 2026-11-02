@@ -12,8 +12,10 @@ function drawOverlay(){
  // Fill the mobile source texture; the editor sets its final 8:1 frame. Preview keeps proportions.
  const position=overlayState.position||'tl';
  surface.firstElementChild.setAttribute('preserveAspectRatio',overlayFormat==='horizontal'&&!isOverlayPreview?'none':`${position.endsWith('r')?'xMax':'xMin'}${position.startsWith('b')?'YMax':'YMin'} meet`);
- if(overlayFormat==='horizontal'&&!isOverlayPreview)reportOverlayGeometry();
+ if(!isOverlayPreview)reportOverlayGeometry();
 }
+// Fit after the real font loads too; a fallback measurement can squeeze names unnecessarily.
+if(document.fonts)document.fonts.load('800 52px Scoreboard').then(()=>{if(overlayState)VolleyOverlay.fit(surface)}).catch(()=>{});
 async function refreshOverlay(){
  if(requestActive||invalidLink)return;requestActive=true;
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
@@ -38,8 +40,8 @@ if(window.visualViewport)window.visualViewport.addEventListener('resize',queueGe
 let lastGeometry='',geometryTimer;
 function queueGeometryReport(){clearTimeout(geometryTimer);geometryTimer=setTimeout(reportOverlayGeometry,200)}
 function reportOverlayGeometry(){
- if(overlayFormat!=='horizontal'||isOverlayPreview)return;
- const metrics={width:innerWidth,height:innerHeight,dpr:devicePixelRatio||1,visualWidth:Math.round(window.visualViewport?.width||innerWidth),visualHeight:Math.round(window.visualViewport?.height||innerHeight),visualScale:window.visualViewport?.scale||1,version:5};
+ if(isOverlayPreview)return;
+ const metrics={width:innerWidth,height:innerHeight,dpr:devicePixelRatio||1,visualWidth:Math.round(window.visualViewport?.width||innerWidth),visualHeight:Math.round(window.visualViewport?.height||innerHeight),visualScale:window.visualViewport?.scale||1,version:6};
  const serialized=JSON.stringify(metrics);if(serialized===lastGeometry)return;lastGeometry=serialized;
  fetch('/api/overlay-metrics',{method:'POST',headers:{'Content-Type':'application/json','X-Overlay-Key':viewingKey},body:serialized}).catch(()=>{});
 }

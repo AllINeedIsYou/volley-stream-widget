@@ -24,12 +24,12 @@ function verticalMarkup(s,now=Date.now()){
   content+=rect(0,y,1080,rowHeight,'#141b1c')+rect(0,y,12,rowHeight,c)+rect(780,y,112,rowHeight,'#202829')+rect(892,y,188,rowHeight,c);
   if(position)content+=rect(12,y,880,2,'#394344');
   const max=winner===team?658:696;
-  lines.forEach((line,index)=>{content+=text(44,y+(lines.length===1?72:54+index*48),46,line,`fill="#ffffff" font-weight="800" data-max="${max}"`)});
+  lines.forEach((line,index)=>{content+=text(44,y+(lines.length===1?76:54+index*48),54,line,`fill="#ffffff" font-weight="800" data-max="${max}"`)});
   if(winner===team)content+=`<path d="M2 4 6 7 10 1 14 7 18 4 16 12H4L2 4Zm2 10h12" transform="translate(708 ${y+30}) scale(3)" fill="#f7d57e" stroke="#f7d57e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
-  content+=text(44,y+144,30,'ЗАМЕНЫ', 'fill="#d1dcd6" font-weight="700" letter-spacing="1"');
-  content+=text(226,y+144,34,`${s.substitutions?.[team]||0}/6`,`fill="${(s.substitutions?.[team]||0)===6?c:'#ffffff'}" font-weight="800"`);
+  content+=text(44,y+144,34,'ЗАМЕНЫ', 'fill="#d1dcd6" font-weight="700" letter-spacing="1"');
+  content+=text(238,y+144,38,`${s.substitutions?.[team]||0}/6`,`fill="${(s.substitutions?.[team]||0)===6?c:'#ffffff'}" font-weight="800"`);
   content+=text(836,y+108,52,s.sets[team],'fill="#d8e1de" text-anchor="middle" font-weight="700"');
-  content+=text(986,y+124,s.points[team]>=100?92:112,s.points[team],'fill="#111b13" text-anchor="middle" font-weight="800"');
+  content+=text(986,y+124,s.points[team]>=100?92:124,s.points[team],'fill="#111b13" text-anchor="middle" font-weight="800"');
  }
  const footerY=titleHeight+rowHeight*2;
  content+=rect(0,footerY,width,footerHeight,'#101819');
@@ -44,7 +44,7 @@ function verticalMarkup(s,now=Date.now()){
   }else content+=text(40,footerY+53,30,`${Math.min(s.finishedSets.length+1,5)} ПАРТИЯ · ДО ${target}`,'fill="#e2ebe6" font-weight="700" letter-spacing="1" data-max="1000"');
  }
  const summary=`${s.teams[0].name} ${s.points[0]} : ${s.points[1]} ${s.teams[1].name}`;
- return `<svg xmlns="http://www.w3.org/2000/svg" class="broadcast-scoreboard" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMinYMin meet" role="img" aria-label="${esc(summary)}" font-family="Arial, Helvetica, sans-serif" style="font-variant-numeric:tabular-nums"><title>${esc(summary)}</title>${content}</svg>`;
+ return `<svg xmlns="http://www.w3.org/2000/svg" class="broadcast-scoreboard" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMinYMin meet" role="img" aria-label="${esc(summary)}" font-family="Scoreboard, Arial, Helvetica, sans-serif" style="font-variant-numeric:tabular-nums"><title>${esc(summary)}</title>${content}</svg>`;
 }
 function timeoutData(s,now=Date.now()){
  if(s.ended||!s.timeout||![0,1].includes(s.timeout.team)||!Number.isFinite(s.timeout.until)||s.timeout.until<=now)return null;
@@ -70,25 +70,25 @@ function horizontalMarkup(s,now=Date.now()){
  let html='';
  if(s.showTitle){
   const chipWidth=Math.min(680,Math.max(150,Array.from(s.tournament).length*15+40));
-  html+=box(0,0,chipWidth,28,'#d4f891',4)+label(20,21,18,s.tournament.toLocaleUpperCase('ru'),`fill="#18230f" font-weight="800" letter-spacing="1" data-max="${chipWidth-40}"`);
+  html+=box(0,0,chipWidth,28,'#d4f891',4)+label(20,22,22,s.tournament.toLocaleUpperCase('ru'),`fill="#18230f" font-weight="800" letter-spacing="1" data-max="${chipWidth-40}"`);
  }
  html+=box(0,rowY,width,rowH,'#141b1c',4);
  for(const [position,team] of order.entries()){
   const left=position===0,c=color(s.teams[team].color),x=left?40:1880,anchor=left?'start':'end',lines=nameLines(s.teams[team].name);
   html+=box(left?0:1910,rowY,10,rowH,c);
   const max=winner===team?480:540;
-  lines.forEach((line,index)=>{html+=label(x,rowY+(lines.length===1?60:36+index*32),lines.length===1?44:30,line,`fill="#ffffff" font-weight="800" text-anchor="${anchor}" data-max="${max}"`)});
+  lines.forEach((line,index)=>{html+=label(x,rowY+(lines.length===1?62:36+index*36),lines.length===1?52:36,line,`fill="#ffffff" font-weight="800" text-anchor="${anchor}" data-max="${max}"`)});
   if(winner===team){const crownX=left?538:1326;html+=`<path d="M2 4 6 7 10 1 14 7 18 4 16 12H4L2 4Zm2 10h12" transform="translate(${crownX} ${rowY+20}) scale(2.6)" fill="#f7d57e" stroke="#f7d57e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`}
-  html+=label(x,rowY+112,24,`ЗАМЕНЫ ${s.substitutions?.[team]||0}/6`,`fill="#e0e9e4" font-weight="800" text-anchor="${anchor}"`);
+  html+=label(x,rowY+112,28,`ЗАМЕНЫ ${s.substitutions?.[team]||0}/6`,`fill="#e0e9e4" font-weight="800" text-anchor="${anchor}"`);
   const barsX=left?40:1696;
-  for(let i=0;i<6;i++)html+=box(barsX+i*32,rowY+126,24,4,i<(s.substitutions?.[team]||0)?c:'#34413d',2);
+  for(let i=0;i<6;i++)html+=box(barsX+i*32,rowY+126,24,6,i<(s.substitutions?.[team]||0)?c:'#34413d',2);
   const metaX=left?438:1340;
-  html+=label(metaX,rowY+100,18,'ТАЙМ-АУТЫ','fill="#d0ddd5" font-weight="800"');
-  for(let i=0;i<2;i++)html+=`<circle cx="${metaX+18+i*36}" cy="${rowY+126}" r="8" fill="${i<(s.timeouts?.[team]||0)?c:'none'}" stroke="${c}" stroke-width="2"/>`;
+  html+=label(metaX,rowY+100,24,'ТАЙМ-АУТЫ','fill="#d0ddd5" font-weight="800"');
+  for(let i=0;i<2;i++)html+=`<circle cx="${metaX+18+i*36}" cy="${rowY+126}" r="10" fill="${i<(s.timeouts?.[team]||0)?c:'none'}" stroke="${c}" stroke-width="3"/>`;
   const setX=left?675:1245,scoreX=left?750:960;
   html+=label(setX,rowY+66,42,s.sets[team],'fill="#e4ece8" text-anchor="middle" font-weight="800"');
-  html+=label(setX,rowY+102,18,'ПАРТИИ','fill="#d0ddd5" text-anchor="middle" font-weight="800"');
-  html+=box(scoreX,rowY,210,rowH,c)+label(scoreX+105,rowY+108,s.points[team]>=100?82:100,s.points[team],'fill="#111b13" text-anchor="middle" font-weight="800"');
+  html+=label(setX,rowY+106,24,'ПАРТИИ','fill="#d0ddd5" text-anchor="middle" font-weight="800"');
+  html+=box(scoreX,rowY,210,rowH,c)+label(scoreX+105,rowY+112,s.points[team]>=100?90:116,s.points[team],'fill="#111b13" text-anchor="middle" font-weight="800"');
  }
  const active=timeoutData(s,now);
  if(s.ended){
@@ -98,10 +98,10 @@ function horizontalMarkup(s,now=Date.now()){
  }else if(active){
   html+=timeoutStrip(s,now,{x:460,y:188,width:1000,height:48,accent:color(s.teams[active.team].color)});
  }else{
-  html+=box(770,194,380,40,'#202e28',4)+label(960,222,24,`${Math.min(s.finishedSets.length+1,5)} ПАРТИЯ · ДО ${s.sets.every(n=>n===2)?15:25}`,'fill="#e5eee8" text-anchor="middle" font-weight="800"');
+  html+=box(770,194,380,40,'#202e28',4)+label(960,223,28,`${Math.min(s.finishedSets.length+1,5)} ПАРТИЯ · ДО ${s.sets.every(n=>n===2)?15:25}`,'fill="#e5eee8" text-anchor="middle" font-weight="800"');
  }
  const summary=`${s.teams[order[0]].name} ${s.points[order[0]]} : ${s.points[order[1]]} ${s.teams[order[1]].name}`;
- return `<svg xmlns="http://www.w3.org/2000/svg" class="broadcast-scoreboard" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="img" aria-label="${esc(summary)}" font-family="Arial, Helvetica, sans-serif" style="font-variant-numeric:tabular-nums"><title>${esc(summary)}</title>${html}</svg>`;
+ return `<svg xmlns="http://www.w3.org/2000/svg" class="broadcast-scoreboard" width="100%" height="100%" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="img" aria-label="${esc(summary)}" font-family="Scoreboard, Arial, Helvetica, sans-serif" style="font-variant-numeric:tabular-nums"><title>${esc(summary)}</title>${html}</svg>`;
 }
 function markup(s,now=Date.now(),format='vertical'){return format==='horizontal'?horizontalMarkup(s,now):verticalMarkup(s,now)}
 function updateClock(container,now=Date.now()){
@@ -115,8 +115,12 @@ function updateClock(container,now=Date.now()){
 }
 function fit(container){
  for(const text of container.querySelectorAll('text[data-max]')){
+  // Natural font sizing keeps glyph proportions; SVG textLength squeezed every glyph.
+  const base=Number(text.dataset.baseSize||text.getAttribute('font-size'));
+  text.dataset.baseSize=base;
+  text.removeAttribute('textLength');text.removeAttribute('lengthAdjust');text.setAttribute('font-size',base);
   const available=Number(text.dataset.max),measured=text.getComputedTextLength();
-  if(measured>available){text.setAttribute('textLength',available);text.setAttribute('lengthAdjust','spacingAndGlyphs')}
+  if(measured>available)text.setAttribute('font-size',Math.floor(base*available/measured*100)/100);
  }
 }
 const renderer={markup,fit,nameLines,timeoutData,updateClock};

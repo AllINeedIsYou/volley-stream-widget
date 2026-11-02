@@ -127,10 +127,10 @@ class Handler(SimpleHTTPRequestHandler):
                 state=DB['state']
                 if not self.can_edit() or parse_qs(u.query).get('viewer',[''])[0]=='1':state={k:v for k,v in state.items() if k not in ('undo','archives')}
                 return self.reply(200,{'revision':DB['revision'],'state':state})
-        if u.path=='/sideout-kit.zip' and not (WEB/'sideout-kit.zip').exists():
+        if u.path=='/sideout-kit.zip':
             buf=io.BytesIO()
             with zipfile.ZipFile(buf,'w',zipfile.ZIP_DEFLATED) as z:
-                for name in ['server.py','auth.py','storage.py','initial-state.json','README.md','Запустить SIDEOUT.command','START.bat','web/index.html','web/login.html','web/phone.html','web/style.css','web/engine.js','web/sync.js','web/app.js','web/overlay.html','web/overlay.css','web/overlay-renderer.js','web/overlay-view.js']:
+                for name in ['server.py','auth.py','storage.py','initial-state.json','README.md','Запустить SIDEOUT.command','START.bat','web/index.html','web/login.html','web/phone.html','web/style.css','web/engine.js','web/sync.js','web/app.js','web/overlay.html','web/overlay.css','web/overlay-renderer.js','web/overlay-view.js','web/fonts/scoreboard-800.woff2','web/fonts/OFL.txt']:
                     z.write(ROOT/name,'SIDEOUT/'+name)
             raw=buf.getvalue()
             self.send_response(200)

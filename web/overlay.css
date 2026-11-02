@@ -1,9 +1,11 @@
-/* No CSS transforms, filters, remote fonts, or low-resolution intermediate layers. */
+/* The bundled, real extra-bold face also works without third-party font servers. */
+@font-face{font-family:Scoreboard;src:url('/fonts/scoreboard-800.woff2') format('woff2');font-weight:700 900;font-style:normal;font-display:block}
 :root{color-scheme:dark}
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent!important}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent!important;text-size-adjust:none;-webkit-text-size-adjust:none}
 #broadcast{position:fixed;inset:0;pointer-events:none}
-.broadcast-scoreboard{display:block;width:100%;height:100%;overflow:hidden}
+.broadcast-scoreboard{display:block;width:100%;height:100%;max-width:100%;overflow:hidden;font-family:Scoreboard,Arial,Helvetica,sans-serif;font-synthesis:none}
+.broadcast-scoreboard rect{shape-rendering:crispEdges}
 #overlay-warning{position:fixed;left:12px;bottom:8px;max-width:calc(100% - 24px);padding:8px 12px;background:#182119;color:#f5d994;font:700 16px Arial,sans-serif}
 #overlay-warning:empty{display:none}
 
