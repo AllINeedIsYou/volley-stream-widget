@@ -6,24 +6,24 @@
 - Region / plan: Ohio / Free
 - Database: separate Neon Free project purple-shadow-22857436; production branch br-noisy-hill-b47r1usr
 - Source: private https://github.com/AllINeedIsYou/volley-stream-widget
-- Delivery: https://github.com/AllINeedIsYou/volley-stream-widget-deploy
+- Build anchor: https://github.com/render-examples/flask-hello-world (official public template; no application code is pushed there)
 
-Render has no GitHub account integration, so it cannot clone the private repository directly. The delivery repository contains a generic bootstrap and a legacy encrypted snapshot. New runtime releases are passed only through private Render environment values, so application source and runtime credentials remain private. Keep it this way unless the owner explicitly changes source visibility.
+Render has no GitHub account integration. The former delivery repository is unavailable, so the service uses the official public Render example only as a Git clone anchor. Its application is not started. Our standalone Build Command writes render-bootstrap.py from its embedded non-secret source, then decrypts the private application bundle. The application source and release credentials remain private; no source or payload is uploaded to the template repository.
 
 Render decrypts the bundle from BUNDLE_PART_1 through BUNDLE_PART_8 during its build using BUNDLE_KEY from its environment. DATABASE_URL, SIDEOUT_PASSWORD_HASH, COOKIE_SECURE=true, PYTHONUNBUFFERED=1, and BUNDLE_KEY are configured in Render. Never commit or print their values.
 
-Build command: pip install -r bootstrap-requirements.txt && python bootstrap.py && pip install -r app/requirements.txt
-Start command: python app/server.py --no-browser
+Build command: the exact standalone command in [render-build-command.txt](render-build-command.txt). It installs cryptography, writes the loader, extracts the private bundle and installs app/requirements.txt. The readable loader is [render-bootstrap.py](render-bootstrap.py). Regenerate the embedded loader if that file changes.
+Start command: python bootstrap.py && exec python app/server.py --no-browser
 
 ## Updating
 
 1. Change, test, commit and push the private source repository.
 2. Package the tracked source files (use git ls-files -z to preserve UTF-8 filenames), excluding Git metadata, local state, environment files and virtual environments.
-3. Encrypt that ZIP with AES-256-GCM using the existing BUNDLE_KEY decoded from base64. Use a fresh random 12-byte nonce and authenticated data `volley-deploy-v1`. Delivery format: nonce (12 bytes), authentication tag (16 bytes), encrypted ZIP.
+3. Generate a fresh 256-bit build key and encrypt that ZIP with AES-256-GCM. Update BUNDLE_KEY together with the payload parts. Use a fresh random 12-byte nonce and authenticated data `volley-deploy-v1`. Delivery format: nonce (12 bytes), authentication tag (16 bytes), encrypted ZIP.
 4. Base64-encode the encrypted bundle and split it into parts of at most 30,000 characters. Merge BUNDLE_KEY and BUNDLE_PART_1 through BUNDLE_PART_8 into the existing Render service environment; clear unused parts by setting them to empty strings. Never publish a new runtime snapshot in the public delivery repository. The bootstrap validates the tag and archive paths during the build.
-5. Auto-deploy is disabled because this service uses a public repository URL without a GitHub integration. Trigger one deployment manually with Render, monitor that exact deployment until `live`, verify /healthz and login, and confirm persisted state survives.
+5. Git auto-deploy is disabled. Environment updates may already start a deployment: list deploys before triggering anything else to avoid duplicate runs. If changes were saved with Save only, trigger one deploy manually. Monitor that exact deployment until live, verify /healthz and the expected assets, and confirm persisted state survives.
 
-The build key is retained only in the Render secret environment. Obtain it through an authorized secure environment access path for future builds; never add it to this repository or a command line.
+The build key is retained in the Render secret environment. Fresh keys can be generated for releases without retrieving the previous key. Never add a key to this repository, logs or a command line. Temporary release files must be mode 0600 and removed after successful publication.
 
 The PostgreSQL JSON snapshot contains the current match, history, revision, stable viewing key and session-signing secret. GET polls use the process cache; only changes write to PostgreSQL. Viewing responses omit undo/history. Conditional polling returns 304 for unchanged revisions. A stale writer receives 409.
 
@@ -100,7 +100,7 @@ The decidingSwitched flag records the once-only fifth-set changeover when either
 Both copied source links now use v=10. Reload the controller after deployment and refresh/copy the source link to load the new rules and circles. No match reset is needed. Checks: node tests/match-rules.cjs, node tests/score-sync.cjs, node tests/overlay-renderer.cjs and python3 tests/server-sync.py; local phone UI tested at 320px and 432px, including preset-color saving, 3+3 limits, correction, undo, immediate 8-point changeover and reload persistence.
 
 
-## Publication status on 2026-11-03
+## Earlier publication blocker on 2026-11-03 (resolved below)
 
 Version 10 source is committed as bd0d32c and its checks pass, but the hosted service still runs version 9 (dep-dbkfb99srm7s738a08b0). The delivery repository AllINeedIsYou/volley-stream-widget-deploy is no longer accessible: anonymous GitHub metadata, connected GitHub metadata and authenticated git ls-remote all return not found. Render environment updates fail before deployment with a GitHub repository 1442172231 not-found error; no new deploy was started. The private application repository remains private.
 
@@ -116,3 +116,12 @@ The owner revised the substitution presentation: both ordinary/return counters r
 A separate tournamentColor field now controls the tournament-title plaque (for example МССИ) in all viewers. Settings/New Match offer the same native color input and four presets; text contrast changes automatically. Legacy active matches, undo entries and archives default to the previous #d4f891. The field persists through settings, new matches, undo and server restarts, and the API requires a six-digit hex color. Both copied source links use v=11.
 
 The owner has signed into Render in Safari and handed the Dashboard back. Publication can now continue through that authorized session. Automated engine, synchronization, overlay and server checks pass. The browser's local v11 preview request was declined, so do not retry it on another port/browser; verify the authorized public deployment instead.
+
+
+## Successful v11 publication, 2026-11-03
+
+The hosting recovery is complete. Deployment dep-dbkmfi8u01pc73dnmccg went live at 04:49:54 UTC with private application source c3492bd. The Dashboard shows the public anchor commit facfc73c44b35d00bb1f72e8986f0ea47cab0755; that identifies the clone anchor, not the private application version. The private source repository remains private.
+
+Recovery used the owner's authenticated Safari session to save the bootstrap start command and standalone build command, then select the official Render example as the accessible clone anchor. Once that source was valid, the connector could merge the v11 encrypted bundle variables and deploy normally. Native accessibility setValue on the Dashboard's custom environment editors changed visible text without committing React editor state, so use the environment connector for releases rather than trusting those editor values.
+
+After deployment, /healthz returned ok, app.js generated v=11 links, and overlay-renderer.js contained tournamentColor with no substitution renderer. The read API exposed reverseSubstitutions and tournamentColor. The owner's current match “тест 4” survived publication: sets [0,3], points [0,25], ended, revision 499. No score restoration or reset was performed. Engine, synchronization, SVG renderer and server checks passed before publication. Reload the controller and refresh the browser sources, or copy the current links from Connection.
