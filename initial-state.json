@@ -43,5 +43,6 @@
     0,
     0
   ],
-  "decidingSwitched": false
+  "decidingSwitched": false,
+  "tournamentColor": "#d4f891"
 }

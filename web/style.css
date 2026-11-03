@@ -32,3 +32,5 @@ body:not(.overlay-body){padding-bottom:calc(84px + env(safe-area-inset-bottom));
 @media(max-width:360px){.substitution-row{gap:4px}.substitution-circles{gap:3px}.substitution-circles i{width:7px;height:7px}.substitution-heading{font-size:11px}}
 
 .team-settings{padding-bottom:18px}
+
+.tournament-color-setting{margin-bottom:20px}

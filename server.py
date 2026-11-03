@@ -32,6 +32,9 @@ if 'sessionSecret' not in DB:
 # Upgrade older saved games without clearing the score or changing access keys.
 def upgrade_match(match):
     changed = False
+    if 'tournamentColor' not in match:
+        match['tournamentColor']='#d4f891'
+        changed=True
     if 'serve' in match:
         del match['serve']
         changed = True
@@ -87,6 +90,7 @@ LAN = (os.environ.get('SIDEOUT_BASE_URL') or os.environ.get('RENDER_EXTERNAL_URL
 def valid_state(s):
     if not isinstance(s, dict): return False
     if not isinstance(s.get('tournament'), str) or not 1 <= len(s['tournament']) <= 80: return False
+    if not isinstance(s.get('tournamentColor'),str) or not re.fullmatch(r'#[0-9a-fA-F]{6}',s['tournamentColor']): return False
     if s.get('format') != 'classic5': return False
     if s.get('layout') not in ('compact', 'wide') or s.get('position') not in ('tl','tr','bl','br'): return False
     if s.get('scale') not in (0.8, 1, 1.25, 1.5): return False
@@ -97,7 +101,6 @@ def valid_state(s):
     if not isinstance(teams,list) or len(teams)!=2: return False
     for t in teams:
         if not isinstance(t,dict) or not isinstance(t.get('name'),str) or not 1<=len(t['name'])<=36: return False
-        import re
         if not re.fullmatch(r'#[0-9a-fA-F]{6}',t.get('color','')): return False
     for name in ('ended','visible','showTitle','swapped','decidingSwitched'):
         if type(s.get(name)) is not bool: return False

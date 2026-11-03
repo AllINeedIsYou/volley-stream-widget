@@ -4,7 +4,7 @@ with tempfile.TemporaryDirectory() as tmp:
     dst=pathlib.Path(tmp)
     for f in ['server.py','auth.py','storage.py','initial-state.json','README.md','Запустить SIDEOUT.command','START.bat']:shutil.copy(src/f,dst/f)
     shutil.copytree(src/'web',dst/'web')
-    legacy=json.loads((dst/'initial-state.json').read_text());legacy.pop('reverseSubstitutions');legacy.pop('decidingSwitched');legacy['substitutions']=[6,4]
+    legacy=json.loads((dst/'initial-state.json').read_text());legacy.pop('tournamentColor');legacy.pop('reverseSubstitutions');legacy.pop('decidingSwitched');legacy['substitutions']=[6,4]
     legacy['archives']=[{**legacy,'archives':[],'undo':[]}]
     seed={'readKey':secrets.token_urlsafe(24),'sessionSecret':secrets.token_hex(32),'revision':7,'state':legacy}
     (dst/'.sideout-data.json').write_text(json.dumps(seed))
@@ -30,9 +30,10 @@ with tempfile.TemporaryDirectory() as tmp:
         assert b'score-controls' in req('/')[1] and req('/api/session')[0]==200
         info=json.loads(req('/api/info')[1]);assert info['canEdit'] and info['readKey']
         data=json.loads(req('/api/state')[1]);assert data['revision']==8 and info['readKey']==seed['readKey']
+        assert data['state']['tournamentColor']=='#d4f891'
         assert data['state']['substitutions']==[3,3] and data['state']['reverseSubstitutions']==[3,1]
         assert data['state']['archives'][0]['reverseSubstitutions']==[3,1]
-        data['state']['substitutions']=[3,2];data['state']['reverseSubstitutions']=[2,1];data['state']['points']=[1,0]
+        data['state']['tournamentColor']='#123456';data['state']['substitutions']=[3,2];data['state']['reverseSubstitutions']=[2,1];data['state']['points']=[1,0]
         data['mutationId']='test-response-lost-1'
         code,body,_=req('/api/state','PUT',data);assert code==200;committed=json.loads(body)
         code,body,_=req('/api/state','PUT',data);assert code==200 and json.loads(body)['revision']==committed['revision']
@@ -48,6 +49,7 @@ with tempfile.TemporaryDirectory() as tmp:
         assert json.loads(req('/api/state')[1])==before_metrics
         geometry['width']='bad'
         assert req('/api/overlay-metrics','POST',geometry,headers={'X-Overlay-Key':info['readKey']})[0]==400
+        invalid=json.loads(json.dumps(committed));invalid['state']['tournamentColor']='red';assert req('/api/state','PUT',invalid)[0]==400
         invalid=json.loads(json.dumps(committed));invalid['state']['substitutions']=[4,0];assert req('/api/state','PUT',invalid)[0]==400
         invalid=json.loads(json.dumps(committed));invalid['state']['reverseSubstitutions']=[0,4];assert req('/api/state','PUT',invalid)[0]==400
         deciding=json.loads(json.dumps(committed));deciding['state'].update(sets=[2,2],points=[7,6],swapped=False,decidingSwitched=False);deciding['mutationId']='deciding-prepare'
@@ -81,6 +83,7 @@ with tempfile.TemporaryDirectory() as tmp:
         assert json.loads(req('/api/state')[1])['state']['substitutions']==[3,2]
         assert json.loads(req('/api/state')[1])['state']['reverseSubstitutions']==[2,1]
         assert json.loads(req('/api/state')[1])['state']['decidingSwitched']
+        assert json.loads(req('/api/state')[1])['state']['tournamentColor']=='#123456'
         assert req('/api/logout','POST',{})[0]==200 and req('/api/session')[0]==401
         print('Local auth checks passed: password, protected routes, 24h cookie, expiry, tampering, restart, logout, read-only overlay, state persistence.')
     finally:process.terminate();process.wait()

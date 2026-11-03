@@ -26,11 +26,17 @@ for(const team of [0,1]){
 }
 assert.equal(E.change({...E.fresh(),points:[7,6]},'point',{team:0,delta:1}).swapped,false);
 const entered=E.change({...E.fresh(),sets:[2,1],points:[23,25],decidingSwitched:true},'finish');assert.deepEqual(entered.sets,[2,2]);assert.equal(entered.decidingSwitched,false);
-const legacy=E.fresh();delete legacy.reverseSubstitutions;delete legacy.decidingSwitched;legacy.substitutions=[6,4];legacy.sets=[2,2];legacy.points=[9,8];legacy.swapped=true;
+const legacy=E.fresh();delete legacy.tournamentColor;delete legacy.reverseSubstitutions;delete legacy.decidingSwitched;legacy.substitutions=[6,4];legacy.sets=[2,2];legacy.points=[9,8];legacy.swapped=true;
 legacy.undo=[{...legacy,undo:[],archives:[],points:[7,6]}];legacy.archives=[{...legacy,undo:[],archives:[]}];
-const migrated=E.normalize(legacy);assert.deepEqual(migrated.substitutions,[3,3]);assert.deepEqual(migrated.reverseSubstitutions,[3,1]);assert.equal(migrated.decidingSwitched,true);assert.equal(migrated.swapped,true);
+const migrated=E.normalize(legacy);assert.equal(migrated.tournamentColor,'#d4f891');assert.deepEqual(migrated.substitutions,[3,3]);assert.deepEqual(migrated.reverseSubstitutions,[3,1]);assert.equal(migrated.decidingSwitched,true);assert.equal(migrated.swapped,true);
 assert.equal(migrated.undo[0].decidingSwitched,false);assert.deepEqual(migrated.archives[0].reverseSubstitutions,[3,1]);assert.deepEqual(legacy.substitutions,[6,4]);
 const colors=E.change(E.fresh(),'settings',{teams:[{name:'Красные',color:'#000000'},{name:'Синие',color:'#ffffff'}],tournament:'Цвета'});
 assert.equal(colors.teams[0].color,'#000000');assert.equal(E.change(colors,'undo').teams[0].color,'#cbf772');
 assert.equal(E.textColor('#000000'),'#ffffff');assert.equal(E.textColor('#ffffff'),'#111b13');
 console.log('Match rules passed: independent 3+3 substitutions, undo/reset, legacy migration, colors and one-time 5th-set changeover for either team.');
+
+const title=E.change(E.fresh(),'settings',{tournamentColor:'#123456'});
+assert.equal(title.tournamentColor,'#123456');assert.equal(E.change(title,'undo').tournamentColor,'#d4f891');
+assert.equal(E.change(title,'new',{teams:title.teams,tournament:title.tournament,tournamentColor:'#654321'}).tournamentColor,'#654321');
+assert.equal(E.change(title,'new',{teams:title.teams,tournament:title.tournament}).tournamentColor,'#123456');
+console.log('Title colors passed: settings, undo, new match and legacy default.');

@@ -2,18 +2,10 @@
 (function(root){
 'use strict';
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const color=value=>/^#[0-9a-f]{6}$/i.test(value)?value:'#cbf772';
+const color=(value,fallback='#cbf772')=>/^#[0-9a-f]{6}$/i.test(value)?value:fallback;
 function ink(value){
  const rgb=[1,3,5].map(i=>parseInt(value.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
  return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722>.179?'#111b13':'#ffffff';
-}
-function substitutionCounts(s,team){
- const used=s.substitutions?.[team]||0;
- return Array.isArray(s.reverseSubstitutions)?[used,s.reverseSubstitutions[team]||0]:[Math.min(3,used),Math.max(0,used-3)];
-}
-function substitutionDots(s,team,{x,y,radius=14,step=52,rowGap=36}){
- const c=color(s.teams[team].color),counts=substitutionCounts(s,team);
- return `<g data-substitution-team="${team}" aria-label="Замена: ${counts[0]} из 3; обратная замена: ${counts[1]} из 3"><title>Верхний ряд — замена; нижний — обратная замена</title>${counts.map((n,row)=>`<g data-substitution-kind="${row?'reverse':'normal'}" data-count="${n}">${Array.from({length:3},(_,i)=>`<circle cx="${x+i*step}" cy="${y+row*rowGap}" r="${radius}" fill="${i<n?c:'#24302b'}" stroke="${i<n?(ink(c)==='#ffffff'?'#d9e4dc':c):'#68776f'}" stroke-width="3" data-used="${i<n}"/>`).join('')}</g>`).join('')}</g>`;
 }
 function timeoutDots(s,team,{x,y,radius=14,step=52}){
  const c=color(s.teams[team].color),used=s.timeouts?.[team]||0;
@@ -27,14 +19,14 @@ function nameLines(name){
  return [chars.slice(0,split).join(''),chars.slice(space===undefined?split:split+1).join('')];
 }
 function verticalMarkup(s,now=Date.now()){
- const width=1080,titleHeight=s.showTitle?84:0,rowHeight=176;
+ const width=1080,titleHeight=s.showTitle?84:0,rowHeight=176,titleColor=color(s.tournamentColor,'#d4f891');
  const winner=s.ended&&s.sets[0]!==s.sets[1]?(s.sets[0]>s.sets[1]?0:1):null;
  const footerHeight=s.ended?148:84,height=titleHeight+rowHeight*2+footerHeight;
  const winnerName=winner===null?'':s.teams[winner].name;
  const rect=(x,y,w,h,fill)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`;
  const text=(x,y,size,value,extra='')=>`<text x="${x}" y="${y}" font-size="${size}" ${extra}>${esc(value)}</text>`;
  let content='';
- if(s.showTitle)content+=rect(0,0,width,titleHeight,'#d4f891')+text(40,54,30,s.tournament.toLocaleUpperCase('ru'), 'fill="#18230f" font-weight="800" letter-spacing="2" data-max="1000"');
+ if(s.showTitle)content+=rect(0,0,width,titleHeight,titleColor)+text(40,54,30,s.tournament.toLocaleUpperCase('ru'), `fill="${ink(titleColor)}" font-weight="800" letter-spacing="2" data-max="1000"`);
  for(const [position,team] of (s.swapped?[1,0]:[0,1]).entries()){
   const y=titleHeight+position*rowHeight,c=color(s.teams[team].color),lines=nameLines(s.teams[team].name);
   content+=rect(0,y,1080,rowHeight,'#141b1c')+rect(0,y,12,rowHeight,c)+rect(780,y,112,rowHeight,'#202829')+rect(892,y,188,rowHeight,c);
@@ -42,7 +34,6 @@ function verticalMarkup(s,now=Date.now()){
   const max=winner===team?658:696;
   lines.forEach((line,index)=>{content+=text(44,y+(lines.length===1?72:42+index*44),lines.length===1?54:48,line,`fill="#ffffff" font-weight="800" data-max="${max}"`)});
   if(winner===team)content+=`<path d="M2 4 6 7 10 1 14 7 18 4 16 12H4L2 4Zm2 10h12" transform="translate(708 ${y+30}) scale(3)" fill="#f7d57e" stroke="#f7d57e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
-  content+=substitutionDots(s,team,{x:60,y:y+122,step:48});
   content+=text(400,y+125,28,'ТАЙМ-АУТЫ','fill="#d1dcd6" font-weight="800"');
   content+=timeoutDots(s,team,{x:420,y:y+155,step:52});
   content+=text(836,y+108,52,s.sets[team],'fill="#d8e1de" text-anchor="middle" font-weight="700"');
@@ -82,12 +73,12 @@ function timeoutStrip(s,now,{x,y,width,height,accent,vertical=false,large=false}
 }
 function horizontalMarkup(s,now=Date.now()){
  // Mobile source frame: 1920x240 matches a full-width strip in a 16:9 scene.
- const width=1920,height=240,rowY=38,rowH=154,order=s.swapped?[1,0]:[0,1];
+ const width=1920,height=240,rowY=38,rowH=154,order=s.swapped?[1,0]:[0,1],titleColor=color(s.tournamentColor,'#d4f891');
  const winner=s.ended&&s.sets[0]!==s.sets[1]?(s.sets[0]>s.sets[1]?0:1):null;
  let html='';
  if(s.showTitle){
   const chipWidth=Math.min(800,Math.max(200,Array.from(s.tournament).length*20+40));
-  html+=box(0,0,chipWidth,34,'#d4f891',4)+label(20,29,32,s.tournament.toLocaleUpperCase('ru'),`fill="#18230f" font-weight="800" letter-spacing="1" data-max="${chipWidth-40}"`);
+  html+=box(0,0,chipWidth,34,titleColor,4)+label(20,29,32,s.tournament.toLocaleUpperCase('ru'),`fill="${ink(titleColor)}" font-weight="800" letter-spacing="1" data-max="${chipWidth-40}"`);
  }
  html+=box(0,rowY,width,rowH,'#141b1c',4);
  for(const [position,team] of order.entries()){
@@ -96,7 +87,6 @@ function horizontalMarkup(s,now=Date.now()){
   const max=winner===team?480:560;
   lines.forEach((line,index)=>{html+=label(x,rowY+(lines.length===1?68:36+index*38),lines.length===1?64:44,line,`fill="#ffffff" font-weight="800" text-anchor="${anchor}" data-max="${max}"`)});
   if(winner===team){const crownX=left?560:1300;html+=`<path d="M2 4 6 7 10 1 14 7 18 4 16 12H4L2 4Zm2 10h12" transform="translate(${crownX} ${rowY+16}) scale(3.4)" fill="#f7d57e" stroke="#f7d57e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`}
-  html+=substitutionDots(s,team,{x:left?60:1756,y:rowY+100});
   const metaX=left?396:1324;
   html+=label(metaX,rowY+111,36,'ТАЙМ-АУТЫ','fill="#d0ddd5" font-weight="800"');
   html+=timeoutDots(s,team,{x:metaX+22,y:rowY+138,radius:16,step:56});
@@ -138,6 +128,6 @@ function fit(container){
   if(measured>available)text.setAttribute('font-size',Math.floor(base*available/measured*100)/100);
  }
 }
-const renderer={markup,fit,nameLines,timeoutData,updateClock,substitutionCounts,ink};
+const renderer={markup,fit,nameLines,timeoutData,updateClock,ink};
 if(typeof module!=='undefined')module.exports=renderer;else root.VolleyOverlay=renderer;
 })(globalThis);

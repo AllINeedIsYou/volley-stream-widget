@@ -1,8 +1,8 @@
 (function(root){
-const fresh=(now=Date.now())=>({tournament:'Кубок города',teams:[{name:'Север',color:'#cbf772'},{name:'Импульс',color:'#ad9aee'}],format:'classic5',points:[0,0],sets:[0,0],finishedSets:[],timeouts:[0,0],substitutions:[0,0],reverseSubstitutions:[0,0],decidingSwitched:false,swapped:false,ended:false,visible:true,showTitle:true,layout:'compact',scale:1,position:'tl',timeout:null,archives:[],undo:[],startedAt:new Date(now).toISOString()});
+const fresh=(now=Date.now())=>({tournament:'Кубок города',tournamentColor:'#d4f891',teams:[{name:'Север',color:'#cbf772'},{name:'Импульс',color:'#ad9aee'}],format:'classic5',points:[0,0],sets:[0,0],finishedSets:[],timeouts:[0,0],substitutions:[0,0],reverseSubstitutions:[0,0],decidingSwitched:false,swapped:false,ended:false,visible:true,showTitle:true,layout:'compact',scale:1,position:'tl',timeout:null,archives:[],undo:[],startedAt:new Date(now).toISOString()});
 function matchFields(s){
  const {serve,...current}=s,legacy=!Array.isArray(s.reverseSubstitutions),old=s.substitutions||[0,0];
- return {...current,format:'classic5',substitutions:legacy?old.map(n=>Math.min(3,n)):[...old],reverseSubstitutions:legacy?old.map(n=>Math.max(0,n-3)):[...s.reverseSubstitutions],decidingSwitched:typeof s.decidingSwitched==='boolean'?s.decidingSwitched:s.sets.every(n=>n===2)&&Math.max(...s.points)>=8,...(s.format!=='classic5'?{ended:s.sets.some(n=>n>=3)}:{})};
+ return {...current,tournamentColor:s.tournamentColor||'#d4f891',format:'classic5',substitutions:legacy?old.map(n=>Math.min(3,n)):[...old],reverseSubstitutions:legacy?old.map(n=>Math.max(0,n-3)):[...s.reverseSubstitutions],decidingSwitched:typeof s.decidingSwitched==='boolean'?s.decidingSwitched:s.sets.every(n=>n===2)&&Math.max(...s.points)>=8,...(s.format!=='classic5'?{ended:s.sets.some(n=>n>=3)}:{})};
 }
 function normalize(s){
  const n={...matchFields(s),visible:true};
@@ -23,7 +23,7 @@ const snapshot=s=>{const {archives,undo,...rest}=s;return structuredClone(rest)}
 function change(s,type,payload,now=Date.now()){
  const n=normalize(structuredClone(s));
  if(type==='undo'){if(!n.undo.length)return s;const last=n.undo.pop();return {...n,...last}}
- if(type==='new'){const archives=[...n.archives];if(n.finishedSets.length||n.points.some(Boolean)||n.substitutions.some(Boolean)||n.reverseSubstitutions.some(Boolean))archives.push(snapshot(n));const d=fresh(now);return {...d,teams:payload.teams,tournament:payload.tournament,archives:archives.slice(-100),layout:n.layout,scale:n.scale,position:n.position,showTitle:n.showTitle,visible:n.visible}}
+ if(type==='new'){const archives=[...n.archives];if(n.finishedSets.length||n.points.some(Boolean)||n.substitutions.some(Boolean)||n.reverseSubstitutions.some(Boolean))archives.push(snapshot(n));const d=fresh(now);return {...d,teams:payload.teams,tournament:payload.tournament,tournamentColor:payload.tournamentColor||n.tournamentColor,archives:archives.slice(-100),layout:n.layout,scale:n.scale,position:n.position,showTitle:n.showTitle,visible:n.visible}}
  if(type==='point'&&(n.ended||![0,1].includes(payload.team)||![-1,1].includes(payload.delta)||n.points[payload.team]+payload.delta<0||n.points[payload.team]+payload.delta>999))return s;
  if(type==='timeout'&&(n.ended||n.timeouts[payload]>=2||(n.timeout&&n.timeout.until>now)))return s;
  if(type==='substitution'){

@@ -107,3 +107,12 @@ Version 10 source is committed as bd0d32c and its checks pass, but the hosted se
 Do not recreate a public repository or expose private source to work around this. A possible recovery is to use Render's existing retained build: update Start Command to run its existing bootstrap.py before exec python app/server.py --no-browser, then save the new private bundle variables with Save and deploy (reuse existing build, not rebuild). Validate this in the Dashboard before treating it as active; it has not been applied yet. The official environment-variable guide documents Save and deploy as redeploying the existing build with updated variables.
 
 Dashboard authentication is pending. Automatic browser approval denied Google Sign-In because the account was unspecified. The owner was asked to sign into Render directly or specify the Google account and explicitly authorize sign-in. Do not bypass that denial through another login surface. Resume publication once authorization arrives, monitor the exact resulting deploy to live, then compare the current match against the pre-deploy snapshot and check both source formats.
+
+
+## Controller-only substitutions and title color, version 11
+
+The owner revised the substitution presentation: both ordinary/return counters remain 0–3 in the controller, but all substitution circles and counts are removed from both SVG overlays and the legacy hall board. Only the two timeout indicators per team remain on screen. Earlier v10 descriptions of broadcast substitution rows are superseded. The one-time fifth-set changeover and team-color settings are retained.
+
+A separate tournamentColor field now controls the tournament-title plaque (for example МССИ) in all viewers. Settings/New Match offer the same native color input and four presets; text contrast changes automatically. Legacy active matches, undo entries and archives default to the previous #d4f891. The field persists through settings, new matches, undo and server restarts, and the API requires a six-digit hex color. Both copied source links use v=11.
+
+The owner has signed into Render in Safari and handed the Dashboard back. Publication can now continue through that authorized session. Automated engine, synchronization, overlay and server checks pass. The browser's local v11 preview request was declined, so do not retry it on another port/browser; verify the authorized public deployment instead.
