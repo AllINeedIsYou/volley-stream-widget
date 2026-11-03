@@ -38,17 +38,33 @@ def upgrade_match(match):
     if 'substitutions' not in match:
         match['substitutions'] = [0, 0]
         changed = True
+    if 'reverseSubstitutions' not in match:
+        old=match['substitutions']
+        match['substitutions']=[min(3,n) for n in old]
+        match['reverseSubstitutions']=[max(0,n-3) for n in old]
+        changed=True
+    if 'decidingSwitched' not in match:
+        # Preserve the orientation of an existing deciding set already beyond the changeover.
+        match['decidingSwitched']=match['sets']==[2,2] and max(match['points'])>=8
+        changed=True
     if match.get('format') != 'classic5':
         match['format'] = 'classic5'
         match['ended'] = any(n >= 3 for n in match['sets'])
         changed = True
-    for entry in match.get('undo', []):
+    for entry in match.get('undo', [])+match.get('archives', []):
         changed = upgrade_match(entry) or changed
     return changed
 
-if upgrade_match(DB['state']):
-    DB['revision'] += 1
-    save(DB)
+while True:
+    prior_revision=DB['revision']
+    if not upgrade_match(DB['state']):break
+    DB['revision']=prior_revision+1
+    try:
+        save(DB,prior_revision)
+        break
+    except StateConflict as conflict:
+        # A running instance may have saved a point while this version was starting.
+        DB=conflict.current
 
 def lan_ip():
     if sys.platform == 'darwin':
@@ -74,7 +90,7 @@ def valid_state(s):
     if s.get('format') != 'classic5': return False
     if s.get('layout') not in ('compact', 'wide') or s.get('position') not in ('tl','tr','bl','br'): return False
     if s.get('scale') not in (0.8, 1, 1.25, 1.5): return False
-    for name, limit in [('points',999),('sets',3),('timeouts',2),('substitutions',6)]:
+    for name, limit in [('points',999),('sets',3),('timeouts',2),('substitutions',3),('reverseSubstitutions',3)]:
         v=s.get(name)
         if not isinstance(v,list) or len(v)!=2 or any(type(n) is not int or n<0 or n>limit for n in v): return False
     teams=s.get('teams')
@@ -83,7 +99,7 @@ def valid_state(s):
         if not isinstance(t,dict) or not isinstance(t.get('name'),str) or not 1<=len(t['name'])<=36: return False
         import re
         if not re.fullmatch(r'#[0-9a-fA-F]{6}',t.get('color','')): return False
-    for name in ('ended','visible','showTitle','swapped'):
+    for name in ('ended','visible','showTitle','swapped','decidingSwitched'):
         if type(s.get(name)) is not bool: return False
     for name,limit in [('undo',100),('archives',100),('finishedSets',5)]:
         if not isinstance(s.get(name),list) or len(s[name])>limit: return False
@@ -205,6 +221,12 @@ class Handler(SimpleHTTPRequestHandler):
         with LOCK:
             if mutation and mutation in DB.get('appliedMutations',[]):return self.reply(200,{'revision':DB['revision'],'state':DB['state']})
             if data.get('revision')!=DB['revision']:return self.reply(409,{'error':'Revision conflict','revision':DB['revision'],'state':DB['state']})
+            # Older open controllers also receive the one-time deciding-set changeover.
+            proposed=data['state'];previous=DB['state']
+            if (proposed['sets']==[2,2] and not proposed['ended'] and not previous['decidingSwitched']
+                    and max(previous['points'])<8<=max(proposed['points']) and not proposed['decidingSwitched']):
+                proposed['swapped']=not proposed['swapped']
+                proposed['decidingSwitched']=True
             candidate={**DB,'revision':DB['revision']+1,'state':data['state'],'appliedMutations':(DB.get('appliedMutations',[])+([mutation] if mutation else []))[-128:]}
             try:save(candidate,DB['revision'])
             except StateConflict as conflict:

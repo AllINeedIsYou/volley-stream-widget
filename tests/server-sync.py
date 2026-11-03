@@ -4,6 +4,10 @@ with tempfile.TemporaryDirectory() as tmp:
     dst=pathlib.Path(tmp)
     for f in ['server.py','auth.py','storage.py','initial-state.json','README.md','Запустить SIDEOUT.command','START.bat']:shutil.copy(src/f,dst/f)
     shutil.copytree(src/'web',dst/'web')
+    legacy=json.loads((dst/'initial-state.json').read_text());legacy.pop('reverseSubstitutions');legacy.pop('decidingSwitched');legacy['substitutions']=[6,4]
+    legacy['archives']=[{**legacy,'archives':[],'undo':[]}]
+    seed={'readKey':secrets.token_urlsafe(24),'sessionSecret':secrets.token_hex(32),'revision':7,'state':legacy}
+    (dst/'.sideout-data.json').write_text(json.dumps(seed))
     sock=socket.socket();sock.bind(('127.0.0.1',0));port=sock.getsockname()[1];sock.close()
     salt=secrets.token_hex(16);password='test-password-for-checks'
     env={**os.environ,'SIDEOUT_PASSWORD_HASH':salt+':'+hashlib.pbkdf2_hmac('sha256',password.encode(),bytes.fromhex(salt),100000).hex()}
@@ -25,7 +29,10 @@ with tempfile.TemporaryDirectory() as tmp:
         assert 'Max-Age=86400' in headers['Set-Cookie'] and 'HttpOnly' in headers['Set-Cookie']
         assert b'score-controls' in req('/')[1] and req('/api/session')[0]==200
         info=json.loads(req('/api/info')[1]);assert info['canEdit'] and info['readKey']
-        data=json.loads(req('/api/state')[1]);data['state']['substitutions']=[6,2];data['state']['points']=[1,0]
+        data=json.loads(req('/api/state')[1]);assert data['revision']==8 and info['readKey']==seed['readKey']
+        assert data['state']['substitutions']==[3,3] and data['state']['reverseSubstitutions']==[3,1]
+        assert data['state']['archives'][0]['reverseSubstitutions']==[3,1]
+        data['state']['substitutions']=[3,2];data['state']['reverseSubstitutions']=[2,1];data['state']['points']=[1,0]
         data['mutationId']='test-response-lost-1'
         code,body,_=req('/api/state','PUT',data);assert code==200;committed=json.loads(body)
         code,body,_=req('/api/state','PUT',data);assert code==200 and json.loads(body)['revision']==committed['revision']
@@ -41,7 +48,16 @@ with tempfile.TemporaryDirectory() as tmp:
         assert json.loads(req('/api/state')[1])==before_metrics
         geometry['width']='bad'
         assert req('/api/overlay-metrics','POST',geometry,headers={'X-Overlay-Key':info['readKey']})[0]==400
-        data['revision']+=1;data['state']['substitutions']=[7,0];assert req('/api/state','PUT',data)[0]==400
+        invalid=json.loads(json.dumps(committed));invalid['state']['substitutions']=[4,0];assert req('/api/state','PUT',invalid)[0]==400
+        invalid=json.loads(json.dumps(committed));invalid['state']['reverseSubstitutions']=[0,4];assert req('/api/state','PUT',invalid)[0]==400
+        deciding=json.loads(json.dumps(committed));deciding['state'].update(sets=[2,2],points=[7,6],swapped=False,decidingSwitched=False);deciding['mutationId']='deciding-prepare'
+        code,body,_=req('/api/state','PUT',deciding);assert code==200;deciding=json.loads(body)
+        deciding['state']['points']=[8,6];deciding['mutationId']='deciding-eight'
+        code,body,_=req('/api/state','PUT',deciding);assert code==200;at_eight=json.loads(body)
+        assert at_eight['state']['swapped'] and at_eight['state']['decidingSwitched']
+        code,body,_=req('/api/state','PUT',deciding);assert code==200 and json.loads(body)['revision']==at_eight['revision']
+        deciding=json.loads(json.dumps(at_eight));deciding['state']['points']=[8,8];deciding['mutationId']='deciding-other-eight'
+        code,body,_=req('/api/state','PUT',deciding);assert code==200 and json.loads(body)['state']['swapped']
         token=next(iter(jar)).value
         anonymous=urllib.request.build_opener()
         assert req('/api/session',client=anonymous,headers={'Cookie':'sideout_session='+token[:-1]+'x'})[0]==401
@@ -62,7 +78,9 @@ with tempfile.TemporaryDirectory() as tmp:
         process.terminate();process.wait()
         process=subprocess.Popen([sys.executable,str(dst/'server.py'),'--port',str(port),'--no-browser'],env=env,stdout=subprocess.DEVNULL);time.sleep(.2)
         assert req('/api/session')[0]==200
-        assert json.loads(req('/api/state')[1])['state']['substitutions']==[6,2]
+        assert json.loads(req('/api/state')[1])['state']['substitutions']==[3,2]
+        assert json.loads(req('/api/state')[1])['state']['reverseSubstitutions']==[2,1]
+        assert json.loads(req('/api/state')[1])['state']['decidingSwitched']
         assert req('/api/logout','POST',{})[0]==200 and req('/api/session')[0]==401
         print('Local auth checks passed: password, protected routes, 24h cookie, expiry, tampering, restart, logout, read-only overlay, state persistence.')
     finally:process.terminate();process.wait()

@@ -1,0 +1,36 @@
+const assert=require('node:assert/strict');
+const E=require('../web/engine.js');
+const sub=(s,team,kind,delta=1)=>E.change(s,'substitution',{team,kind,delta});
+let s=E.fresh();const initial=structuredClone(s);
+for(let i=0;i<3;i++)s=sub(s,0,'normal');
+assert.deepEqual(s.substitutions,[3,0]);assert.deepEqual(s.reverseSubstitutions,[0,0]);assert.equal(sub(s,0,'normal'),s);
+for(let i=0;i<3;i++)s=sub(s,0,'reverse');
+assert.deepEqual(s.reverseSubstitutions,[3,0]);assert.equal(sub(s,0,'reverse'),s);assert.deepEqual(initial,E.fresh(new Date(initial.startedAt).getTime()));
+s=E.change(s,'undo');assert.deepEqual(s.reverseSubstitutions,[2,0]);assert.deepEqual(s.substitutions,[3,0]);
+s=sub(s,0,'normal',-1);assert.deepEqual(s.substitutions,[2,0]);
+assert.equal(sub(s,1,'reverse',-1),s);
+const swapped=E.change(s,'swap');assert.deepEqual(swapped.substitutions,[2,0]);assert.deepEqual(swapped.reverseSubstitutions,[2,0]);
+const finished=E.change({...s,points:[25,23]},'finish');assert.deepEqual(finished.substitutions,[0,0]);assert.deepEqual(finished.reverseSubstitutions,[0,0]);
+assert.deepEqual(E.change(finished,'undo').reverseSubstitutions,[2,0]);
+const reverseOnly=sub(E.fresh(),1,'reverse');const next=E.change(reverseOnly,'new',{teams:reverseOnly.teams,tournament:'Новый турнир'});
+assert.equal(next.archives.length,1);assert.deepEqual(next.reverseSubstitutions,[0,0]);
+for(const team of [0,1]){
+ const before={...E.fresh(),sets:[2,2],points:team===0?[7,6]:[6,7]};
+ const eight=E.change(before,'point',{team,delta:1});assert.equal(eight.swapped,true);assert.equal(eight.decidingSwitched,true);
+ assert.equal(E.change(eight,'point',{team:1-team,delta:1}).swapped,true);
+ assert.equal(E.change(E.normalize(eight),'point',{team,delta:1}).swapped,true);
+ const corrected=E.change(eight,'point',{team,delta:-1});assert.equal(E.change(corrected,'point',{team,delta:1}).swapped,true);
+ const undone=E.change(eight,'undo');assert.deepEqual(undone.points,before.points);assert.equal(undone.swapped,false);assert.equal(undone.decidingSwitched,false);
+ assert.equal(E.change(undone,'point',{team,delta:1}).swapped,true);
+ const manual=E.change(before,'swap');assert.equal(E.change(manual,'point',{team,delta:1}).swapped,false);
+}
+assert.equal(E.change({...E.fresh(),points:[7,6]},'point',{team:0,delta:1}).swapped,false);
+const entered=E.change({...E.fresh(),sets:[2,1],points:[23,25],decidingSwitched:true},'finish');assert.deepEqual(entered.sets,[2,2]);assert.equal(entered.decidingSwitched,false);
+const legacy=E.fresh();delete legacy.reverseSubstitutions;delete legacy.decidingSwitched;legacy.substitutions=[6,4];legacy.sets=[2,2];legacy.points=[9,8];legacy.swapped=true;
+legacy.undo=[{...legacy,undo:[],archives:[],points:[7,6]}];legacy.archives=[{...legacy,undo:[],archives:[]}];
+const migrated=E.normalize(legacy);assert.deepEqual(migrated.substitutions,[3,3]);assert.deepEqual(migrated.reverseSubstitutions,[3,1]);assert.equal(migrated.decidingSwitched,true);assert.equal(migrated.swapped,true);
+assert.equal(migrated.undo[0].decidingSwitched,false);assert.deepEqual(migrated.archives[0].reverseSubstitutions,[3,1]);assert.deepEqual(legacy.substitutions,[6,4]);
+const colors=E.change(E.fresh(),'settings',{teams:[{name:'Красные',color:'#000000'},{name:'Синие',color:'#ffffff'}],tournament:'Цвета'});
+assert.equal(colors.teams[0].color,'#000000');assert.equal(E.change(colors,'undo').teams[0].color,'#cbf772');
+assert.equal(E.textColor('#000000'),'#ffffff');assert.equal(E.textColor('#ffffff'),'#111b13');
+console.log('Match rules passed: independent 3+3 substitutions, undo/reset, legacy migration, colors and one-time 5th-set changeover for either team.');

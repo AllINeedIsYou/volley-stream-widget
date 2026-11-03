@@ -38,5 +38,10 @@
   "substitutions": [
     0,
     0
-  ]
+  ],
+  "reverseSubstitutions": [
+    0,
+    0
+  ],
+  "decidingSwitched": false
 }
