@@ -17,7 +17,7 @@ html[data-overlay-format=vertical] #broadcast,html[data-overlay-format=horizonta
 .native-scoreboard{--u:.15625vw;width:100%;font-family:Scoreboard,Arial,Helvetica,sans-serif;font-weight:800;font-variant-numeric:tabular-nums;background:#141b1c;color:#fff;overflow:hidden}
 .native-vertical{--u:calc(100vw / 340)}
 .native-vertical .native-team-info{padding-left:calc(8 * var(--u));padding-right:calc(8 * var(--u))}
-.native-vertical .native-name{text-align:right}
+.native-vertical .native-name{text-align:left}
 .native-vertical .native-team-meta{justify-content:flex-end}
 .native-vertical .native-crown{order:1}
 .native-title{height:calc(24 * var(--u));padding:0 calc(12 * var(--u));display:flex;align-items:center;font-size:calc(14 * var(--u));line-height:1;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
