@@ -99,6 +99,7 @@ with tempfile.TemporaryDirectory() as tmp:
         with zipfile.ZipFile(io.BytesIO(kit)) as archive:
             assert archive.read('SIDEOUT/web/fonts/scoreboard-800.woff2')==font
             assert archive.read('SIDEOUT/web/history.js')==(src/'web/history.js').read_bytes()
+            assert archive.read('SIDEOUT/web/native-overlay.js')==(src/'web/native-overlay.js').read_bytes()
             assert b'SIL OPEN FONT LICENSE' in archive.read('SIDEOUT/web/fonts/OFL.txt')
         process.terminate();process.wait()
         process=subprocess.Popen([sys.executable,str(dst/'server.py'),'--port',str(port),'--no-browser'],env=env,stdout=subprocess.DEVNULL);time.sleep(.2)

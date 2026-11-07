@@ -143,7 +143,7 @@ function updateClock(container,now=Date.now()){
  const clock=group.querySelector('[data-timeout-clock]'),progress=group.querySelector('[data-timeout-progress]');
  const value=clockText(Math.min(30,Math.ceil(remaining/1000)));
  if(clock.textContent!==value)clock.textContent=value;
- if(progress)progress.setAttribute('width',Math.max(0,Math.min(1,remaining/30000))*Number(progress.dataset.progressMax));
+ if(progress){const width=Math.max(0,Math.min(1,remaining/30000))*Number(progress.dataset.progressMax);if(progress.style&&progress.tagName?.toLowerCase()!=='rect')progress.style.width=width+'%';else progress.setAttribute('width',width)}
  return true;
 }
 function fit(container){
