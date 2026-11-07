@@ -228,3 +228,8 @@ At the owner's request, increase the vertical design width from 340 to 370 units
 
 
 The owner requested one more small spacing increase: vertical design width is now 400 units, up from 370. Only the team-information area gains those 30 units; design height, font sizes, score columns and uniform whole-card containment are preserved.
+
+
+## Restore the owner's previous full-width horizontal strip
+
+The owner approved the current 400-unit vertical and text-only styles and explicitly selected the old long horizontal strip from before the native-rendering rewrite. Horizontal sources now use the existing v14 SVG renderer again, including its thin-source composition and full-width 1920-unit frame. This is a format-specific routing change only: native vertical sizing/alignment/containment, text-only geometry, match data, colors and timeout behavior remain unchanged. Existing v15 horizontal URLs pick up the restored renderer after reload, with no new viewing key needed.

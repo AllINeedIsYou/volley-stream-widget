@@ -1,7 +1,7 @@
 'use strict';
 const overlayParams=new URLSearchParams(location.search),overlayMatch=location.pathname.match(/^\/overlay\/([A-Za-z0-9_-]+)\/?$/);
 const overlayFormat=['horizontal','transparent'].includes(overlayParams.get('format'))?overlayParams.get('format'):'vertical';
-const isOverlayPreview=overlayParams.get('preview')==='1',nativeSource=overlayFormat!=='transparent'&&Number(overlayParams.get('v'))>=15;
+const isOverlayPreview=overlayParams.get('preview')==='1',nativeSource=overlayFormat==='vertical'&&Number(overlayParams.get('v'))>=15;
 document.documentElement.dataset.overlayFormat=nativeSource?overlayFormat:'svg';
 const viewingKey=overlayMatch?.[1]||overlayParams.get('read')||'';
 const surface=document.getElementById('broadcast'),warning=document.getElementById('overlay-warning');
