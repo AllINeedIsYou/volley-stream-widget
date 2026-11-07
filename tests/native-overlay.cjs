@@ -31,7 +31,7 @@ for(const format of ['vertical','horizontal'])for(const showTitle of [true,false
   }
  }
 }
-const mockCard={dataset:{nativeWidth:'370',nativeHeight:'196'},style:{setProperty(k,v){this[k]=v}}};
+const mockCard={dataset:{nativeWidth:'400',nativeHeight:'196'},style:{setProperty(k,v){this[k]=v}}};
 N.fit({clientWidth:640,clientHeight:100,querySelector:()=>mockCard,querySelectorAll:()=>[]});
 assert.ok(parseFloat(mockCard.style.width)<=640);
 assert.ok(parseFloat(mockCard.style['--u'])*196<=100);

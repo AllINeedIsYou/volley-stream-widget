@@ -6,7 +6,7 @@ const color=(value,fallback='#cbf772')=>/^#[0-9a-f]{6}$/i.test(value)?value:fall
 function ink(value){const rgb=[1,3,5].map(i=>parseInt(value.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722>.179?'#111b13':'#ffffff'}
 const crown='<svg class="native-crown" viewBox="0 0 20 16" role="img" aria-label="Победители" data-winner-crown><path d="M2 4 6 7 10 1 14 7 18 4 16 12H4L2 4Zm2 10h12" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>';
 function timeout(s,now){return !s.ended&&s.timeout&&[0,1].includes(s.timeout.team)&&s.timeout.until>now?{...s.timeout,seconds:Math.min(30,Math.ceil((s.timeout.until-now)/1000)),fraction:Math.max(0,Math.min(1,(s.timeout.until-now)/30000))}:null}
-function dimensions(s,format){return format==='horizontal'?{width:640,height:s.showTitle?82:68}:{width:370,height:s.showTitle?196:172}}
+function dimensions(s,format){return format==='horizontal'?{width:640,height:s.showTitle?82:68}:{width:400,height:s.showTitle?196:172}}
 function layout(width,height,frame){
  const scale=Math.max(0,Math.floor(Math.min(Math.max(0,width)/frame.width,Math.max(0,height)/frame.height)*4096)/4096);
  return {scale,width:frame.width*scale,height:frame.height*scale};

@@ -225,3 +225,6 @@ Published source 8c60de1 in live deploy dep-dbn9s7gu01pc73c51k0g at 2026-11-07 0
 ## Small vertical spacing adjustment
 
 At the owner's request, increase the vertical design width from 340 to 370 units, adding 30 units to the team-information area so names and right-aligned timeout markers have more room. Height remains 196 with title / 172 without; text, point and set sizes are unchanged in design units. The same whole-card containment and single uniform scale remain active. Horizontal and text-only formats are unchanged.
+
+
+The owner requested one more small spacing increase: vertical design width is now 400 units, up from 370. Only the team-information area gains those 30 units; design height, font sizes, score columns and uniform whole-card containment are preserved.
