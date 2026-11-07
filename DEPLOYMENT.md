@@ -201,3 +201,5 @@ Browser measurements at widths 320/640/960 showed vertical cards 320×98 / 640×
 ## Narrower vertical composition, v15 follow-up
 
 After confirming corner resizing looked good, the owner requested moving team names right toward the score and narrowing the vertical artwork instead of moving timeout markers left. The vertical design width is now 480 units (previously 640), with the same 196-unit height, font sizes and score-column sizes in design units. The whole card still uses a single width-derived scale; names align right and their timeout/crown row aligns to the same edge. Horizontal and text-only compositions are unchanged. Existing v15 links receive this stylesheet update after reload.
+
+Published source 6ec8a6b in live deploy dep-dbn9lgnf3r2c7380qne0 at 2026-11-07 03:28:38 UTC. Hosted CSS matches, health is 200 and match revision 609/points [19,25]/sets [0,3] is preserved. Browser confirms a 480×196 card, right-aligned 30px names and the timeout row against the same right edge. At widths 320/640 card heights are 130.664/261.328 and names 20/40px, preserving the single uniform scale. Screenshot: outputs/vertical-narrow-v15.jpg.
