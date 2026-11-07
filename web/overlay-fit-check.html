@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Проверка рамок источника</title>
+<style>
+*{box-sizing:border-box}body{margin:16px;background:#263333;color:white;font:14px Arial,sans-serif}section{margin-bottom:16px}h2{font-size:14px;margin:0 0 6px}iframe{display:block;border:0;background:repeating-conic-gradient(#354747 0 25%,#405252 0 50%) 0/20px 20px;outline:1px solid #8aa}
+</style>
+<main id="checks"></main>
+<script>
+'use strict';
+const key=new URLSearchParams(location.search).get('read');
+if(key)for(const [format,width,height] of [['horizontal',640,51],['horizontal',640,66],['vertical',640,136],['vertical',640,249],['vertical',320,124]]){
+ const section=document.createElement('section'),heading=document.createElement('h2'),frame=document.createElement('iframe');
+ heading.textContent=`${format} · ${width} × ${height}`;
+ frame.width=width;frame.height=height;frame.title=heading.textContent;
+ frame.src='/overlay/'+encodeURIComponent(key)+'?v=15&format='+format+'&preview=1';
+ section.append(heading,frame);document.getElementById('checks').append(section);
+}
+</script>
+</html>

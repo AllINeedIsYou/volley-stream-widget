@@ -15,7 +15,7 @@ function drawOverlay(){
  if(!isOverlayPreview)reportOverlayGeometry();
 }
 function fitOverlay(){if(nativeSource)VolleyNative.fit(surface);else VolleyOverlay.fit(surface)}
-// Name fitting never changes the source frame or depends on its height.
+// Fit the whole native card before fitting any unusually long team name.
 if(document.fonts)document.fonts.load('800 52px Scoreboard').then(()=>{if(overlayState)fitOverlay()}).catch(()=>{});
 async function refreshOverlay(){
  if(requestActive||invalidLink)return;requestActive=true;

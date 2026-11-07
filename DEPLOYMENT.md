@@ -208,3 +208,12 @@ Published source 6ec8a6b in live deploy dep-dbn9lgnf3r2c7380qne0 at 2026-11-07 0
 The owner clarified that the remaining blank area was still too wide. Keep the right-aligned names and reduce only the vertical design width again, from 480 to 340 units (640 originally). Point/set columns and fonts retain their design-unit sizes; the name panel's inner width drops from 326 to 186 units. Eight-unit side padding keeps the winner crown plus timeout row inside the narrower name panel. The single uniform width scale is unchanged.
 
 Published source 2d2c74d via live deploy dep-dbn9mhou01pc73c4h8ag at 2026-11-07 03:31:16 UTC. Hosted CSS matches and health passed. Browser verified the 340×196 composition, right-aligned 30px names and no overflow in either 186-unit metadata row, including the winning team's timeout markers and crown. Screenshot: outputs/vertical-tight-v15.jpg.
+
+
+## Whole-card containment after real mobile clipping
+
+The user's Streamlabs screenshots disproved the width-only assumption: browser surfaces are cropped to the layer height. Diagnostics recorded horizontal 640×51/66 and vertical 640×136/191/249 captures. The native renderer now computes one scale as min(layerWidth/designWidth, layerHeight/designHeight), rounded down to 1/4096 to avoid edge overflow. That same CSS unit sizes every glyph, column, row, crown and timeout marker. The fixed source container fills the actual layer; the complete card fits inside it, anchored right. It does not crop, stretch individual axes, change composition at breakpoints, or use a transformed bitmap. Resizing either direction recomputes the same whole-card fit. The successful text-only SVG is unchanged.
+
+Vertical retains the 340×196 compact composition with left-aligned names; horizontal is 640×82. With title hidden their design heights are 172/68 respectively. Normal play, timeout and winner states keep identical outer dimensions. In a layer with a different aspect ratio the unused area is transparent, which is necessary to retain the full drawing without distortion. Existing v15 links receive the fix after reloading.
+
+Native tests now verify containment, equal X/Y scale and proportional corner resizes in the actual short capture dimensions as well as screenshot-sized rectangles, for all states with/without title. An unlinked read-only overlay-fit-check.html accepts a read key and embeds actual 51/66/136/249px-high browser frames for visual verification; it never changes the match.
