@@ -28,7 +28,7 @@ function statistics(s){
  if(!n.ended||!sets.length)sets.push({number:sets.length+1,finished:false,...setSnapshot(n)});
  const totals={points:[0,0],timeouts:[0,0],substitutions:[0,0],reverseSubstitutions:[0,0]},complete=sets.every(x=>Array.isArray(x.timeouts));
  for(const set of sets)for(const key of Object.keys(totals))for(let t=0;t<2;t++)totals[key][t]+=set[key]?.[t]||0;
- return {sets,totals,complete};
+ return {sets,totals,complete,knownSets:sets.filter(x=>Array.isArray(x.timeouts)).length};
 }
 function change(s,type,payload,now=Date.now()){
  const n=normalize(structuredClone(s));

@@ -9,6 +9,7 @@ const legacy={...E.fresh(),points:[8,6],finishedSets:[[25,20]],sets:[1,0]};delet
 const n=E.normalize(legacy);assert.deepEqual(n.rallyStart,[8,6]);assert.deepEqual(n.setStats,[null]);
 const tracked=point(n,1);assert.deepEqual(H.rallyRows(E.statistics(tracked).sets[1]),[{number:15,team:1,score:[8,7]}]);
 assert.deepEqual(point(n,0,-1).rallyStart,[7,6]);assert.equal(E.statistics(tracked).complete,false);
+assert.equal(E.statistics({...n,ended:true}).knownSets,0);assert.ok(!H.details({...n,ended:true}).includes('0*</td>'));
 assert.match(H.details(tracked,0),/Порядок розыгрышей этой старой партии не записывался/);
 assert.match(H.details(tracked,1),/при счёте 8 : 6/);
 // Every set retains all events, including a long deuce set and a full five-set match.
