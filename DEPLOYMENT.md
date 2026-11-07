@@ -143,3 +143,5 @@ Published private application source eda65fc in live deploy dep-dbn89rm7bikc73al
 ## Deletion dialog viewport fix, 2026-11-07
 
 The deletion dialog's 440px ID-specific max-width overrode the shared 94vw limit and overflowed the 390px phone iframe. Its width and maximum width now both respect the viewport with 12px edge margins. Headings and descriptions wrap, the action row uses two shrinkable equal columns, and short viewports scroll vertically within the dialog. No history or score behavior changes.
+
+Published source 7441dcf via live deploy dep-dbn8bum417fc73dqjs10. The hosted stylesheet matches the commit and health checks pass. Browser geometry checks confirmed the dialog is 366px wide at a 390px viewport and 296px wide at 320px; both buttons are visible, the dialog fits vertically, and there is no horizontal overflow. The confirmation prompt was cancelled without deleting any data.
