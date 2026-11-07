@@ -32,6 +32,19 @@ if 'sessionSecret' not in DB:
 # Upgrade older saved games without clearing the score or changing access keys.
 def upgrade_match(match):
     changed = False
+    if 'historyRestore' in match:
+        for entry in match['historyRestore']:changed=upgrade_match(entry) or changed
+        return changed
+    for field,default in [('setStats',[None for _ in match.get('finishedSets',[])]),('rallies',[]),('rallyStart',list(match.get('points',[0,0])))]:
+        if field not in match:
+            match[field]=default
+            changed=True
+    if match.get('rallies')==[] and match.get('rallyStart')!=match.get('points'):
+        match['rallyStart']=list(match['points'])
+        changed=True
+    if isinstance(match.get('setStats'),list) and len(match['setStats'])!=len(match.get('finishedSets',[])):
+        match['setStats']=(match['setStats']+[None]*5)[:len(match.get('finishedSets',[]))]
+        changed=True
     if 'tournamentColor' not in match:
         match['tournamentColor']='#d4f891'
         changed=True
@@ -87,7 +100,7 @@ def lan_ip():
 
 LAN = (os.environ.get('SIDEOUT_BASE_URL') or os.environ.get('RENDER_EXTERNAL_URL') or f'http://{lan_ip()}:{args.port}').rstrip('/')
 
-def valid_state(s):
+def valid_state(s, nested=False):
     if not isinstance(s, dict): return False
     if not isinstance(s.get('tournament'), str) or not 1 <= len(s['tournament']) <= 80: return False
     if not isinstance(s.get('tournamentColor'),str) or not re.fullmatch(r'#[0-9a-fA-F]{6}',s['tournamentColor']): return False
@@ -104,8 +117,28 @@ def valid_state(s):
         if not re.fullmatch(r'#[0-9a-fA-F]{6}',t.get('color','')): return False
     for name in ('ended','visible','showTitle','swapped','decidingSwitched'):
         if type(s.get(name)) is not bool: return False
-    for name,limit in [('undo',100),('archives',100),('finishedSets',5)]:
-        if not isinstance(s.get(name),list) or len(s[name])>limit: return False
+    def pair(value,limit):
+        return isinstance(value,list) and len(value)==2 and all(type(n) is int and 0<=n<=limit for n in value)
+    def rallies_ok(entry):
+        rallies=entry.get('rallies');base=entry.get('rallyStart')
+        return (isinstance(rallies,list) and len(rallies)<=1998 and all(type(t) is int and t in (0,1) for t in rallies)
+                and pair(base,999) and all(base[t]+rallies.count(t)==entry['points'][t] for t in (0,1)))
+    finished=s.get('finishedSets');stats=s.get('setStats')
+    if not isinstance(finished,list) or len(finished)>5 or not all(pair(p,999) for p in finished):return False
+    if not isinstance(stats,list) or len(stats)!=len(finished) or not rallies_ok(s):return False
+    for i,entry in enumerate(stats):
+        if entry is None:continue
+        if not isinstance(entry,dict) or entry.get('points')!=finished[i]:return False
+        if not all(pair(entry.get(k),limit) for k,limit in [('points',999),('timeouts',2),('substitutions',3),('reverseSubstitutions',3)]):return False
+        if not rallies_ok(entry):return False
+    for name in ('undo','archives'):
+        entries=s.get(name,[]) if nested else s.get(name)
+        if not isinstance(entries,list) or len(entries)>100 or nested and entries:return False
+        for entry in entries:
+            if name=='undo' and isinstance(entry,dict) and set(entry)=={'historyRestore'}:
+                restored=entry['historyRestore']
+                if not isinstance(restored,list) or len(restored)>100 or not all(valid_state(x,True) for x in restored):return False
+            elif not valid_state(entry,True):return False
     return True
 
 class Handler(SimpleHTTPRequestHandler):
@@ -144,12 +177,12 @@ class Handler(SimpleHTTPRequestHandler):
                 if parse_qs(u.query).get('revision',[''])[0]==str(DB['revision']):
                     self.send_response(304);self.end_headers();return
                 state=DB['state']
-                if not self.can_edit() or parse_qs(u.query).get('viewer',[''])[0]=='1':state={k:v for k,v in state.items() if k not in ('undo','archives')}
+                if not self.can_edit() or parse_qs(u.query).get('viewer',[''])[0]=='1':state={k:v for k,v in state.items() if k not in ('undo','archives','setStats','rallies','rallyStart')}
                 return self.reply(200,{'revision':DB['revision'],'state':state})
         if u.path=='/sideout-kit.zip':
             buf=io.BytesIO()
             with zipfile.ZipFile(buf,'w',zipfile.ZIP_DEFLATED) as z:
-                for name in ['server.py','auth.py','storage.py','initial-state.json','README.md','Запустить SIDEOUT.command','START.bat','web/index.html','web/login.html','web/phone.html','web/style.css','web/engine.js','web/sync.js','web/app.js','web/overlay.html','web/overlay.css','web/overlay-renderer.js','web/overlay-view.js','web/fonts/scoreboard-800.woff2','web/fonts/OFL.txt']:
+                for name in ['server.py','auth.py','storage.py','initial-state.json','README.md','Запустить SIDEOUT.command','START.bat','web/index.html','web/login.html','web/phone.html','web/style.css','web/engine.js','web/sync.js','web/history.js','web/app.js','web/overlay.html','web/overlay.css','web/overlay-renderer.js','web/overlay-view.js','web/fonts/scoreboard-800.woff2','web/fonts/OFL.txt']:
                     z.write(ROOT/name,'SIDEOUT/'+name)
             raw=buf.getvalue()
             self.send_response(200)
@@ -217,6 +250,7 @@ class Handler(SimpleHTTPRequestHandler):
             length=int(self.headers.get('Content-Length','0'))
             if not 0<length<=2_000_000:return self.reply(413,{'error':'Request too large'})
             data=json.loads(self.rfile.read(length))
+            if isinstance(data.get('state'),dict):upgrade_match(data['state'])
             if not valid_state(data.get('state')):return self.reply(400,{'error':'Invalid state'})
             mutation=data.get('mutationId')
             if mutation is not None and (not isinstance(mutation,str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,100}',mutation)):return self.reply(400,{'error':'Invalid mutation id'})

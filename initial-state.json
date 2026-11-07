@@ -44,5 +44,11 @@
     0
   ],
   "decidingSwitched": false,
-  "tournamentColor": "#d4f891"
+  "tournamentColor": "#d4f891",
+  "setStats": [],
+  "rallies": [],
+  "rallyStart": [
+    0,
+    0
+  ]
 }

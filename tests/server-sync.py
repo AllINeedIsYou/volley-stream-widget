@@ -60,6 +60,28 @@ with tempfile.TemporaryDirectory() as tmp:
         code,body,_=req('/api/state','PUT',deciding);assert code==200 and json.loads(body)['revision']==at_eight['revision']
         deciding=json.loads(json.dumps(at_eight));deciding['state']['points']=[8,8];deciding['mutationId']='deciding-other-eight'
         code,body,_=req('/api/state','PUT',deciding);assert code==200 and json.loads(body)['state']['swapped']
+        history=json.loads(req('/api/state')[1])
+        stat={'points':[25,23],'substitutions':[2,1],'reverseSubstitutions':[1,1],'timeouts':[2,1],'rallyStart':[0,0],'rallies':[0,1]*23+[0,0]}
+        history['state'].update(finishedSets=[[25,23]],setStats=[stat])
+        archive={k:v for k,v in history['state'].items() if k not in ('undo','archives')}
+        history['state']['archives']=[archive,{**archive,'startedAt':'2026-11-07T10:00:00Z'}]
+        history['mutationId']='history-statistics'
+        code,body,_=req('/api/state','PUT',history);assert code==200;history=json.loads(body)
+        for mutate in [lambda x:x['state']['setStats'][0].update(timeouts=[3,0]),lambda x:x['state']['setStats'][0].update(rallies=[0,2]),lambda x:x['state']['setStats'][0].update(points=[26,23])]:
+            bad=json.loads(json.dumps(history));mutate(bad);bad['mutationId']='bad-statistics';assert req('/api/state','PUT',bad)[0]==400
+        history['state']['undo'].append({'historyRestore':history['state']['archives']})
+        history['state']['archives']=[];history['mutationId']='delete-history'
+        code,body,_=req('/api/state','PUT',history);assert code==200;deleted=json.loads(body)
+        assert deleted['state']['archives']==[] and deleted['state']['setStats']==[stat]
+        code,body,_=req('/api/state','PUT',history);assert code==200 and json.loads(body)['revision']==deleted['revision']
+        restored=json.loads(json.dumps(deleted));restored['state']['archives']=restored['state']['undo'].pop()['historyRestore'];restored['mutationId']='restore-history'
+        code,body,_=req('/api/state','PUT',restored);assert code==200;restored=json.loads(body)
+        assert len(restored['state']['archives'])==2 and restored['state']['points']==deleted['state']['points']
+        restored['state']['archives'].pop(0);restored['mutationId']='delete-one-history'
+        code,body,_=req('/api/state','PUT',restored);assert code==200 and len(json.loads(body)['state']['archives'])==1
+        viewer=json.loads(req('/api/state?read='+info['readKey']+'&viewer=1',client=urllib.request.build_opener())[1])['state']
+        assert all(k not in viewer for k in ('setStats','rallies','rallyStart','archives','undo'))
+        assert req('/history.js')[0]==200
         token=next(iter(jar)).value
         anonymous=urllib.request.build_opener()
         assert req('/api/session',client=anonymous,headers={'Cookie':'sideout_session='+token[:-1]+'x'})[0]==401
@@ -76,6 +98,7 @@ with tempfile.TemporaryDirectory() as tmp:
         code,kit,_=req('/sideout-kit.zip');assert code==200
         with zipfile.ZipFile(io.BytesIO(kit)) as archive:
             assert archive.read('SIDEOUT/web/fonts/scoreboard-800.woff2')==font
+            assert archive.read('SIDEOUT/web/history.js')==(src/'web/history.js').read_bytes()
             assert b'SIL OPEN FONT LICENSE' in archive.read('SIDEOUT/web/fonts/OFL.txt')
         process.terminate();process.wait()
         process=subprocess.Popen([sys.executable,str(dst/'server.py'),'--port',str(port),'--no-browser'],env=env,stdout=subprocess.DEVNULL);time.sleep(.2)
@@ -84,6 +107,8 @@ with tempfile.TemporaryDirectory() as tmp:
         assert json.loads(req('/api/state')[1])['state']['reverseSubstitutions']==[2,1]
         assert json.loads(req('/api/state')[1])['state']['decidingSwitched']
         assert json.loads(req('/api/state')[1])['state']['tournamentColor']=='#123456'
+        assert json.loads(req('/api/state')[1])['state']['setStats']==[stat]
+        assert len(json.loads(req('/api/state')[1])['state']['archives'])==1
         assert req('/api/logout','POST',{})[0]==200 and req('/api/session')[0]==401
         print('Local auth checks passed: password, protected routes, 24h cookie, expiry, tampering, restart, logout, read-only overlay, state persistence.')
     finally:process.terminate();process.wait()
