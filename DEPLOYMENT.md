@@ -220,3 +220,8 @@ Native tests now verify containment, equal X/Y scale and proportional corner res
 
 
 Published source 8c60de1 in live deploy dep-dbn9s7gu01pc73c51k0g at 2026-11-07 03:42:57 UTC. Native renderer, stylesheet, viewer and read-only frame harness match the release; health is 200. Match remains revision 609, points [19,25], sets [0,3]. Browser verification used real iframe capture sizes, avoiding the top-level browser minimum height: horizontal 640×51 produced card 397.969×50.977, horizontal 640×66 produced 515×65.984; vertical 640×136 produced 235.906×135.977, 640×249 produced 431.883×248.953 and 320×124 produced 215.070×123.969. Every full card and footer was within the layer bounds. Direct corner-style doubling 340×196 → 680×392 → 340×196 doubled and restored card dimensions, names (30→60→30px), points (60→120→60px), set counts (32→64→32px) and dots (15→30→15px). Saved screenshot outputs/overlay-contained-frames.jpg shows the five short frames. Phone compositor confirmation remains separate from these browser tests. Temporary viewport override and test tab were cleaned up, and the user's existing overlay tab was refreshed to the new release.
+
+
+## Small vertical spacing adjustment
+
+At the owner's request, increase the vertical design width from 340 to 370 units, adding 30 units to the team-information area so names and right-aligned timeout markers have more room. Height remains 196 with title / 172 without; text, point and set sizes are unchanged in design units. The same whole-card containment and single uniform scale remain active. Horizontal and text-only formats are unchanged.
