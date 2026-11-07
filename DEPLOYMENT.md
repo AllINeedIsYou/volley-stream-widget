@@ -138,3 +138,8 @@ Individual/all saved-match deletion preserves the active game and can be reverse
 Validation: tests/history-stats.cjs covers a full 3:2 match, 62 rallies, corrections, undo, totals, legacy gaps, deletion/recovery and HTML escaping. tests/server-sync.py covers API validation, history deletion/restoration, idempotent retry, read-only payload filtering, packaged viewer assets and restart persistence. Existing score-sync, match-rules and SVG checks pass.
 
 Published private application source eda65fc in live deploy dep-dbn89rm7bikc73al42bg at 2026-11-07 01:55:34 UTC. /healthz passed; history.js, engine.js, app.js and style.css matched the committed files byte-for-byte. Migration advanced revision 525 to 526 and preserved МССИ, teams МГУТУ/РХТУ, points [1,2] and sets [0,0]. All six saved matches remained present. Read-only browser verification at 390×844 covered history cards, the clear-history prompt (cancelled), a five-set archive, fifth-set selection, and unavailable legacy counters. No live points or history entries were changed during UI verification.
+
+
+## Deletion dialog viewport fix, 2026-11-07
+
+The deletion dialog's 440px ID-specific max-width overrode the shared 94vw limit and overflowed the 390px phone iframe. Its width and maximum width now both respect the viewport with 12px edge margins. Headings and descriptions wrap, the action row uses two shrinkable equal columns, and short viewports scroll vertically within the dialog. No history or score behavior changes.
