@@ -5,10 +5,11 @@ const isOverlayPreview=overlayParams.get('preview')==='1';
 const viewingKey=overlayMatch?.[1]||overlayParams.get('read')||'';
 const surface=document.getElementById('broadcast'),warning=document.getElementById('overlay-warning');
 let overlayRevision=0,overlayState=null,requestActive=false,invalidLink=false,timeoutVisible=false;
+function renderViewport(){const h=Number(overlayParams.get('captureHeight'));return {width:innerWidth,height:isOverlayPreview&&Number.isFinite(h)&&h>=40&&h<=8192?h:innerHeight}}
 function drawOverlay(){
  if(!overlayState)return;
  timeoutVisible=!!VolleyOverlay.timeoutData(overlayState);
- surface.innerHTML=VolleyOverlay.markup(overlayState,Date.now(),overlayFormat,{width:innerWidth,height:innerHeight});VolleyOverlay.fit(surface);
+ surface.innerHTML=VolleyOverlay.markup(overlayState,Date.now(),overlayFormat,renderViewport());VolleyOverlay.fit(surface);
  // Fit proportionally; thin horizontal layers reflow their content to the actual capture frame.
  const position=overlayState.position||'tl';
  surface.firstElementChild.setAttribute('preserveAspectRatio',VolleyOverlay.aspectRatio(overlayFormat,position,isOverlayPreview));
