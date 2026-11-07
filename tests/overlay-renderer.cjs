@@ -16,7 +16,7 @@ assert.equal(active.match(/viewBox="([^"]+)"/)[1],expired.match(/viewBox="([^"]+
 assert.ok(active.includes('00:30')&&active.includes('ТАЙМ-АУТ · Север')&&active.includes('data-timeout-progress'));
 assert.ok(V.markup(h,30500,'horizontal').includes('00:01'));assert.ok(!expired.includes('data-timeout-clock'));
 assert.ok(!normal.includes('data-substitution-kind')&&normal.includes('ТАЙМ-АУТЫ'));
-assert.ok(normal.includes('viewBox="0 0 1920 240"'));assert.ok(normal.includes('preserveAspectRatio="none"'));
+assert.ok(normal.includes('viewBox="0 0 1920 240"'));assert.ok(normal.includes('preserveAspectRatio="xMaxYMin meet"'));
 assert.ok(V.markup(h,1000,'vertical').includes('preserveAspectRatio="xMaxYMin meet"'));
 h.swapped=true;assert.ok(V.markup(h,1000,'horizontal').includes('aria-label="Импульс 2 : 13 Север"'));
 h.ended=true;h.sets=[3,0];assert.ok(V.markup(h,1000,'horizontal').includes('Победители: Север'));assert.ok(!V.markup(h,1000,'horizontal').includes('data-timeout-clock'));
@@ -34,9 +34,9 @@ for(const format of ['horizontal','vertical']){
  assert.equal(out,V.markup({...markers,substitutions:[0,3],reverseSubstitutions:[3,0]},1000,format),'substitution counts never affect broadcast graphics');
 }
 for(const c of ['#000000','#ffffff','#e74c4c','#3b82f6'])assert.equal(V.ink(c),E.textColor(c));
-markers.teams[0].color='#000000';assert.ok(V.markup(markers,1000,'horizontal').includes('font-size="140" fill="#ffffff"'));
+markers.teams[0].color='#000000';assert.ok(V.markup(markers,1000,'horizontal').includes('font-size="144" fill="#ffffff"'));
 for(const format of ['horizontal','vertical']){
- const size=format==='horizontal'?32:30;
+ const size=format==='horizontal'?32:36;
  markers.tournamentColor='#000000';let out=V.markup(markers,1000,format);assert.ok(out.includes(`font-size="${size}" fill="#ffffff"`));assert.ok(out.includes('fill="#000000"'));
  markers.tournamentColor='#ffffff';out=V.markup(markers,1000,format);assert.ok(out.includes(`font-size="${size}" fill="#111b13"`));
 }
@@ -71,8 +71,8 @@ assert.equal(V.aspectRatio('transparent','tl'), 'xMaxYMin meet');
 assert.equal(V.aspectRatio('transparent','br'), 'xMaxYMax meet');
 assert.equal(V.aspectRatio('vertical','tl'), 'xMaxYMin meet');
 assert.equal(V.aspectRatio('vertical','br'), 'xMaxYMax meet');
-assert.equal(V.aspectRatio('horizontal','tl'), 'none');
-assert.equal(V.aspectRatio('horizontal','tl',true), 'xMinYMin meet');
+assert.equal(V.aspectRatio('horizontal','tl'), 'xMaxYMin meet');
+assert.equal(V.aspectRatio('horizontal','tl',true), 'xMaxYMin meet');
 assert.ok(V.markup(E.fresh(),1000,'transparent').includes('preserveAspectRatio="xMaxYMin meet"'));
 const edgeSvg=V.markup(E.fresh(),1000,'transparent');
 const anchor=Number(edgeSvg.match(/<text x="(\d+)"[^>]*data-point-score/)[1]);
@@ -94,4 +94,35 @@ for(const format of ['vertical','horizontal','transparent']){
   }
  }
 }
-console.log('All three source formats passed right-edge fitting for normal/winner frames; horizontal still fills both axes and both vertical styles keep glyph proportions.');
+console.log('All three source formats passed right-edge fitting for normal/winner frames; all sources use proportional fitting and both vertical styles stay attached to the right edge.');
+
+// Compact sources reflow at the actual mobile ratio; there is never non-uniform SVG scaling.
+assert.equal(V.horizontalHeight({width:640,height:42}),126);
+assert.equal(V.horizontalHeight({width:640,height:58}),174);
+assert.equal(V.horizontalHeight({width:640,height:240}),240);
+assert.equal(V.horizontalHeight({width:0,height:0}),240);
+const revised={...E.fresh(),points:[19,25],sets:[0,3],ended:true};
+const revisedVertical=V.markup(revised,1000,'vertical');
+assert.ok(revisedVertical.includes('viewBox="0 0 1080 520"'));
+assert.equal(revisedVertical.match(/viewBox="([^"]+)"/)[1],V.markup({...revised,ended:false},1000,'vertical').match(/viewBox="([^"]+)"/)[1],'normal and winner use the same compact footer');
+assert.ok(revisedVertical.includes('font-size="84"')&&revisedVertical.includes('font-size="40"'));
+assert.ok(revisedVertical.includes('r="20"')&&revisedVertical.includes('scale(4.2)'));
+for(const [width,height] of [[640,42],[640,58],[640,80],[1280,720]]){
+ const viewport={width,height};let dimensions;
+ for(const sample of [E.fresh(),revised,{...E.fresh(),timeout:{team:1,until:31000}}]){
+  const output=V.markup(sample,1000,'horizontal',viewport);
+  assert.ok(!output.includes('preserveAspectRatio="none"'));
+  const frame=output.match(/viewBox="([^"]+)"/)[1];if(dimensions)assert.equal(frame,dimensions);else dimensions=frame;
+  assert.equal((output.match(/data-point-score/g)||[]).length,2);
+  assert.equal((output.match(/data-set-score/g)||[]).length,2);
+ }
+}
+const compactClock=V.markup({...E.fresh(),timeout:{team:0,until:31000}},1000,'horizontal',{width:640,height:42});
+assert.ok(compactClock.includes('00:30')&&compactClock.includes('data-timeout-progress'));
+assert.ok(!V.markup({...E.fresh(),timeout:{team:0,until:31000}},32000,'horizontal',{width:640,height:42}).includes('data-timeout-clock'));
+// The transparent crown follows the measured end of the winning name after font fitting.
+const attrs={x:'32',y:'124','font-size':'68'},name={dataset:{max:'648'},getAttribute:k=>attrs[k],setAttribute:(k,v)=>attrs[k]=String(v),removeAttribute:()=>{},getComputedTextLength:()=>220*Number(attrs['font-size'])/68};
+let crownTransform;const adjacentCrown={dataset:{crownFor:'0'},setAttribute:(k,v)=>{if(k==='transform')crownTransform=v}};
+V.fit({querySelectorAll:q=>q==='[data-crown-for]'?[adjacentCrown]:[name]});
+assert.equal(crownTransform,'translate(270 68) scale(3.8)');
+console.log('New layouts passed: proportional responsive horizontal strip at 42/58px, fixed 64-unit vertical footer, larger names/set scores/timeout dots, and crown adjacency after font fitting.');
