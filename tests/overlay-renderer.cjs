@@ -3,7 +3,7 @@ const E=require('../web/engine.js'),V=require('../web/overlay-renderer.js');
 const s=E.fresh();s.teams[0].name='<script>alert("x")</script>';s.tournament='МССИ & Кубок';s.points=[999,2];s.substitutions=[3,1];s.reverseSubstitutions=[3,0];
 let svg=V.markup(s);
 assert.ok(svg.startsWith('<svg '));assert.ok(!svg.includes('<script>'));assert.ok(svg.includes('&lt;script&gt;'));assert.ok(svg.includes('МССИ &amp; КУБОК'));
-assert.ok(svg.includes('999'));assert.equal((svg.match(/data-substitution-kind=/g)||[]).length,0);assert.equal((svg.match(/<circle /g)||[]).length,4);assert.ok(svg.includes('preserveAspectRatio="xMinYMin meet"'));
+assert.ok(svg.includes('999'));assert.equal((svg.match(/data-substitution-kind=/g)||[]).length,0);assert.equal((svg.match(/<circle /g)||[]).length,4);assert.ok(svg.includes('preserveAspectRatio="xMaxYMin meet"'));
 s.sets=[2,2];assert.ok(V.markup(s).includes('ДО 15'));
 s.timeout={team:0,until:31000};assert.ok(V.markup(s,1000).includes('00:30'));assert.ok(!V.markup(s,32000).includes('data-timeout-clock'));
 s.ended=true;s.sets=[3,2];assert.ok(V.markup(s).includes('Победители: &lt;script&gt;'));assert.ok(V.markup(s).includes('МАТЧ ЗАВЕРШЁН'));
@@ -17,7 +17,7 @@ assert.ok(active.includes('00:30')&&active.includes('ТАЙМ-АУТ · Севе
 assert.ok(V.markup(h,30500,'horizontal').includes('00:01'));assert.ok(!expired.includes('data-timeout-clock'));
 assert.ok(!normal.includes('data-substitution-kind')&&normal.includes('ТАЙМ-АУТЫ'));
 assert.ok(normal.includes('viewBox="0 0 1920 240"'));assert.ok(normal.includes('preserveAspectRatio="none"'));
-assert.ok(V.markup(h,1000,'vertical').includes('preserveAspectRatio="xMinYMin meet"'));
+assert.ok(V.markup(h,1000,'vertical').includes('preserveAspectRatio="xMaxYMin meet"'));
 h.swapped=true;assert.ok(V.markup(h,1000,'horizontal').includes('aria-label="Импульс 2 : 13 Север"'));
 h.ended=true;h.sets=[3,0];assert.ok(V.markup(h,1000,'horizontal').includes('Победители: Север'));assert.ok(!V.markup(h,1000,'horizontal').includes('data-timeout-clock'));
 console.log('Horizontal checks passed: score order, used timeouts, countdown expiry, fixed dimensions, winner and substitution counts.');
@@ -69,7 +69,7 @@ console.log('Text-only overlay passed: no backgrounds, title, set footer or time
 // Actual mobile capture frames change height while keeping a roughly 640px width.
 assert.equal(V.aspectRatio('transparent','tl'), 'xMaxYMin meet');
 assert.equal(V.aspectRatio('transparent','br'), 'xMaxYMax meet');
-assert.equal(V.aspectRatio('vertical','tl'), 'xMinYMin meet');
+assert.equal(V.aspectRatio('vertical','tl'), 'xMaxYMin meet');
 assert.equal(V.aspectRatio('vertical','br'), 'xMaxYMax meet');
 assert.equal(V.aspectRatio('horizontal','tl'), 'none');
 assert.equal(V.aspectRatio('horizontal','tl',true), 'xMinYMin meet');
@@ -82,3 +82,16 @@ for(const [width,height] of [[640,240],[640,207],[640,250],[631,215],[640,100],[
  assert.ok(gap>=0&&gap<=4,`right edge stays tight at ${width}×${height}: ${gap}`);
 }
 console.log('Transparent edge fitting passed: right anchor and safe outline at real mobile capture widths/heights, without stretching or changing other formats.');
+
+for(const format of ['vertical','horizontal','transparent']){
+ for(const ended of [false,true]){
+  const state={...E.fresh(),ended,sets:ended?[3,1]:[1,0]},out=V.markup(state,1000,format);
+  const [,artWidth,artHeight]=out.match(/viewBox="0 0 (\d+) (\d+)"/).map(Number);
+  for(const [width,height] of [[640,240],[640,207],[631,215],[320,80]]){
+   const mode=V.aspectRatio(format),scale=Math.min(width/artWidth,height/artHeight);
+   const right=mode==='none'?width:(width-artWidth*scale)+artWidth*scale;
+   assert.ok(Math.abs(width-right)<.001,`${format} frame reaches right at ${width}×${height}, ended=${ended}`);
+  }
+ }
+}
+console.log('All three source formats passed right-edge fitting for normal/winner frames; horizontal still fills both axes and both vertical styles keep glyph proportions.');

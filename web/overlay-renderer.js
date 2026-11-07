@@ -52,7 +52,7 @@ function verticalMarkup(s,now=Date.now()){
   }else content+=text(40,footerY+53,30,`${Math.min(s.finishedSets.length+1,5)} ПАРТИЯ · ДО ${target}`,'fill="#e2ebe6" font-weight="700" letter-spacing="1" data-max="1000"');
  }
  const order=s.swapped?[1,0]:[0,1],summary=`${s.teams[order[0]].name} ${s.points[order[0]]} : ${s.points[order[1]]} ${s.teams[order[1]].name}`;
- return `<svg xmlns="http://www.w3.org/2000/svg" class="broadcast-scoreboard" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMinYMin meet" role="img" aria-label="${esc(summary)}" font-family="Scoreboard, Arial, Helvetica, sans-serif" style="font-variant-numeric:tabular-nums"><title>${esc(summary)}</title>${content}</svg>`;
+ return `<svg xmlns="http://www.w3.org/2000/svg" class="broadcast-scoreboard" viewBox="0 0 ${width} ${height}" preserveAspectRatio="${aspectRatio('vertical',s.position)}" role="img" aria-label="${esc(summary)}" font-family="Scoreboard, Arial, Helvetica, sans-serif" style="font-variant-numeric:tabular-nums"><title>${esc(summary)}</title>${content}</svg>`;
 }
 function timeoutData(s,now=Date.now()){
  if(s.ended||!s.timeout||![0,1].includes(s.timeout.team)||!Number.isFinite(s.timeout.until)||s.timeout.until<=now)return null;
@@ -110,7 +110,7 @@ function horizontalMarkup(s,now=Date.now()){
 }
 function aspectRatio(format,position='tl',preview=false){
  if(format==='horizontal'&&!preview)return 'none';
- const x=format==='transparent'||position.endsWith('r')?'xMax':'xMin';
+ const x=format!=='horizontal'||position.endsWith('r')?'xMax':'xMin';
  return `${x}${position.startsWith('b')?'YMax':'YMin'} meet`;
 }
 function transparentMarkup(s,now=Date.now()){
