@@ -1,6 +1,6 @@
 'use strict';
 const overlayParams=new URLSearchParams(location.search),overlayMatch=location.pathname.match(/^\/overlay\/([A-Za-z0-9_-]+)\/?$/);
-const overlayFormat=overlayParams.get('format')==='horizontal'?'horizontal':'vertical';
+const overlayFormat=['horizontal','transparent'].includes(overlayParams.get('format'))?overlayParams.get('format'):'vertical';
 const isOverlayPreview=overlayParams.get('preview')==='1';
 const viewingKey=overlayMatch?.[1]||overlayParams.get('read')||'';
 const surface=document.getElementById('broadcast'),warning=document.getElementById('overlay-warning');
@@ -41,7 +41,7 @@ let lastGeometry='',geometryTimer;
 function queueGeometryReport(){clearTimeout(geometryTimer);geometryTimer=setTimeout(reportOverlayGeometry,200)}
 function reportOverlayGeometry(){
  if(isOverlayPreview)return;
- const metrics={width:innerWidth,height:innerHeight,dpr:devicePixelRatio||1,visualWidth:Math.round(window.visualViewport?.width||innerWidth),visualHeight:Math.round(window.visualViewport?.height||innerHeight),visualScale:window.visualViewport?.scale||1,version:11};
+ const metrics={width:innerWidth,height:innerHeight,dpr:devicePixelRatio||1,visualWidth:Math.round(window.visualViewport?.width||innerWidth),visualHeight:Math.round(window.visualViewport?.height||innerHeight),visualScale:window.visualViewport?.scale||1,version:12};
  const serialized=JSON.stringify(metrics);if(serialized===lastGeometry)return;lastGeometry=serialized;
  fetch('/api/overlay-metrics',{method:'POST',headers:{'Content-Type':'application/json','X-Overlay-Key':viewingKey},body:serialized}).catch(()=>{});
 }

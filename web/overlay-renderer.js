@@ -108,14 +108,36 @@ function horizontalMarkup(s,now=Date.now()){
  const summary=`${s.teams[order[0]].name} ${s.points[order[0]]} : ${s.points[order[1]]} ${s.teams[order[1]].name}`;
  return `<svg xmlns="http://www.w3.org/2000/svg" class="broadcast-scoreboard" width="100%" height="100%" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="img" aria-label="${esc(summary)}" font-family="Scoreboard, Arial, Helvetica, sans-serif" style="font-variant-numeric:tabular-nums"><title>${esc(summary)}</title>${html}</svg>`;
 }
-function markup(s,now=Date.now(),format='vertical'){return format==='horizontal'?horizontalMarkup(s,now):verticalMarkup(s,now)}
+function transparentMarkup(s,now=Date.now()){
+ // A fixed, transparent vertical frame keeps the source size stable in every state.
+ const width=1080,height=440,order=s.swapped?[1,0]:[0,1];
+ const winner=s.ended&&s.sets[0]!==s.sets[1]?(s.sets[0]>s.sets[1]?0:1):null;
+ const readable=c=>ink(c)==='#ffffff'?'#ffffff':c;
+ const type=(x,y,size,value,extra='',fill='#ffffff')=>label(x,y,size,value,`fill="${fill}" stroke="#080c10" stroke-width="8" paint-order="stroke fill" stroke-linejoin="round" font-weight="800" ${extra}`);
+ let html='';
+ for(const [position,team] of order.entries()){
+  const y=16+position*168,c=readable(color(s.teams[team].color)),lines=nameLines(s.teams[team].name);
+  lines.forEach((line,i)=>{html+=type(32,y+(lines.length===1?108:66+i*58),lines.length===1?68:54,line,`data-max="${winner===team?648:704}"`)});
+  html+=type(826,y+110,60,s.sets[team],'text-anchor="middle" data-set-score');
+  html+=label(1050,y+130,s.points[team]>=100?108:144,s.points[team],`fill="${c}" stroke="#080c10" stroke-width="10" paint-order="stroke fill" stroke-linejoin="round" text-anchor="end" font-weight="800" data-point-score`);
+  if(winner===team)html+=`<path d="M2 4 6 7 10 1 14 7 18 4 16 12H4L2 4Zm2 10h12" transform="translate(706 ${y+54}) scale(3)" fill="#f7d57e" stroke="#080c10" stroke-width="2" paint-order="stroke fill" stroke-linejoin="round" data-winner-crown/>`;
+ }
+ const active=timeoutData(s,now);
+ if(winner!==null)html+=type(32,410,48,`Победители: ${s.teams[winner].name}`,'data-max="1016" data-winner-label','#f7d57e');
+ else if(active){
+  html+=`<g data-timeout-until="${active.until}">${type(32,410,46,`ТАЙМ-АУТ · ${s.teams[active.team].name}`,'data-max="790"')}${type(1050,410,62,clockText(active.seconds),'text-anchor="end" data-timeout-clock')}</g>`;
+ }
+ const summary=order.map(t=>`${s.teams[t].name}: ${s.points[t]} очков, ${s.sets[t]} партий`).join('; ');
+ return `<svg xmlns="http://www.w3.org/2000/svg" class="broadcast-scoreboard text-only-scoreboard" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMinYMin meet" role="img" aria-label="${esc(summary)}" font-family="Scoreboard, Arial, Helvetica, sans-serif" style="font-variant-numeric:tabular-nums"><title>${esc(summary)}</title>${html}</svg>`;
+}
+function markup(s,now=Date.now(),format='vertical'){return format==='horizontal'?horizontalMarkup(s,now):format==='transparent'?transparentMarkup(s,now):verticalMarkup(s,now)}
 function updateClock(container,now=Date.now()){
  const group=container.querySelector('[data-timeout-until]');if(!group)return false;
  const remaining=Number(group.dataset.timeoutUntil)-now;if(remaining<=0)return false;
  const clock=group.querySelector('[data-timeout-clock]'),progress=group.querySelector('[data-timeout-progress]');
  const value=clockText(Math.min(30,Math.ceil(remaining/1000)));
  if(clock.textContent!==value)clock.textContent=value;
- progress.setAttribute('width',Math.max(0,Math.min(1,remaining/30000))*Number(progress.dataset.progressMax));
+ if(progress)progress.setAttribute('width',Math.max(0,Math.min(1,remaining/30000))*Number(progress.dataset.progressMax));
  return true;
 }
 function fit(container){

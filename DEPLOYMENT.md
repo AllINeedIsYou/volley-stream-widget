@@ -145,3 +145,14 @@ Published private application source eda65fc in live deploy dep-dbn89rm7bikc73al
 The deletion dialog's 440px ID-specific max-width overrode the shared 94vw limit and overflowed the 390px phone iframe. Its width and maximum width now both respect the viewport with 12px edge margins. Headings and descriptions wrap, the action row uses two shrinkable equal columns, and short viewports scroll vertically within the dialog. No history or score behavior changes.
 
 Published source 7441dcf via live deploy dep-dbn8bum417fc73dqjs10. The hosted stylesheet matches the commit and health checks pass. Browser geometry checks confirmed the dialog is 366px wide at a 390px viewport and 296px wide at 320px; both buttons are visible, the dialog fits vertically, and there is no horizontal overflow. The confirmation prompt was cancelled without deleting any data.
+
+
+## Third overlay style: text only, 2026-11-07
+
+Connection now offers Без фона in addition to the two existing formats. It is remembered per browser and copied as format=transparent; source links use v=12. Legacy/unknown format parameters still use vertical. All source geometry reports use renderer version 12. The existing horizontal and vertical artwork is unchanged.
+
+The new style uses a fixed 1080×440 vertical SVG frame in every state. Normal play displays only team names, set scores and points, with no tournament title, row tiles, colored panels, set-number/target footer, timeout counters, substitution graphics, raster assets or background shapes. Large extra-bold glyphs have a dark stroke; unreasonably dark team colors use white ink for readability over video. Names keep natural proportions and fit the available width after the local font loads.
+
+An active timeout temporarily adds a text-only team label and 30-second countdown. The countdown updater accepts a missing progress bar, preserving the other formats' existing progress indicators. It returns to ordinary text at expiry. The winner receives the existing crown motif and a Победители label; an ended match cannot show a stale timer. Side swaps, team renaming/colors and both score columns read the same live state. Fixed source dimensions prevent resizes during timer/winner transitions.
+
+Checks: existing SVG checks plus tests for absent background rectangles/circles, no title/footer/counters, timer tick/expiry without a progress element, winner priority, side changes, dark-color readability, large scores, escaping and stable frame geometry. No server or match-history schema changes.

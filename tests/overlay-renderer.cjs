@@ -41,3 +41,27 @@ for(const format of ['horizontal','vertical']){
  markers.tournamentColor='#ffffff';out=V.markup(markers,1000,format);assert.ok(out.includes(`font-size="${size}" fill="#111b13"`));
 }
 console.log('Overlay checks passed: substitution counts hidden, only two timeout circles per team, custom title color and automatic contrast.');
+
+const transparent=E.fresh();transparent.teams[0].name='РХТУ';transparent.teams[1].name='МГАВМиБ-МВА';transparent.points=[24,23];transparent.sets=[2,1];
+const plain=V.markup(transparent,1000,'transparent');
+assert.ok(plain.includes('text-only-scoreboard')&&plain.includes('viewBox="0 0 1080 440"'));
+assert.ok(!/<(?:rect|circle|image|filter)\b/.test(plain),'text-only style has no background, indicators or raster layer');
+assert.ok(!plain.includes('ТАЙМ-АУТ')&&!plain.includes('ПАРТИЯ · ДО')&&!plain.includes(transparent.tournament));
+assert.equal((plain.match(/data-set-score/g)||[]).length,2);assert.equal((plain.match(/data-point-score/g)||[]).length,2);
+assert.ok(plain.includes('paint-order="stroke fill"'),'outlined text stays readable on video');
+transparent.timeout={team:1,until:31000};const timed=V.markup(transparent,1000,'transparent');
+assert.ok(timed.includes('ТАЙМ-АУТ · МГАВМиБ-МВА')&&timed.includes('00:30'));
+assert.ok(!timed.includes('<rect')&&!timed.includes('data-timeout-progress'));
+assert.ok(V.markup(transparent,30500,'transparent').includes('00:01'));
+assert.equal(V.markup(transparent,31000,'transparent'),plain,'timer disappears at expiry');
+const clock={textContent:'00:30'},clockGroup={dataset:{timeoutUntil:'31000'},querySelector:s=>s==='[data-timeout-clock]'?clock:null};
+assert.equal(V.updateClock({querySelector:()=>clockGroup},2000),true);assert.equal(clock.textContent,'00:29','text-only countdown updates without a progress bar');
+assert.equal(V.updateClock({querySelector:()=>clockGroup},31000),false);
+transparent.swapped=true;assert.ok(V.markup(transparent,1000,'transparent').includes('aria-label="МГАВМиБ-МВА: 23 очков, 1 партий; РХТУ: 24 очков, 2 партий"'));
+transparent.ended=true;transparent.sets=[3,1];const won=V.markup(transparent,1000,'transparent');
+assert.ok(won.includes('Победители: РХТУ')&&won.includes('data-winner-crown'));assert.ok(!won.includes('data-timeout-clock'));
+assert.ok(!won.includes('<rect'));assert.equal(won.match(/viewBox="([^"]+)"/)[1],plain.match(/viewBox="([^"]+)"/)[1]);
+transparent.teams[0].name='<script>alert("x")</script>';assert.ok(!V.markup(transparent,1000,'transparent').includes('<script>'));
+transparent.teams[1].name='Ш'.repeat(36);assert.ok(V.markup(transparent,1000,'transparent').includes('data-max="704"'));
+transparent.teams[1].color='#000000';assert.ok(!V.markup(transparent,1000,'transparent').includes('fill="#000000"'),'unreadably dark text uses white ink');
+console.log('Text-only overlay passed: no backgrounds, title, set footer or timeout dots; large outlined names/points/sets, full timer lifecycle without progress bar, side swaps, winner, escaping and fixed frame.');
