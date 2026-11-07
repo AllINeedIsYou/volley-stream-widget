@@ -206,3 +206,5 @@ Published source 6ec8a6b in live deploy dep-dbn9lgnf3r2c7380qne0 at 2026-11-07 0
 
 
 The owner clarified that the remaining blank area was still too wide. Keep the right-aligned names and reduce only the vertical design width again, from 480 to 340 units (640 originally). Point/set columns and fonts retain their design-unit sizes; the name panel's inner width drops from 326 to 186 units. Eight-unit side padding keeps the winner crown plus timeout row inside the narrower name panel. The single uniform width scale is unchanged.
+
+Published source 2d2c74d via live deploy dep-dbn9mhou01pc73c4h8ag at 2026-11-07 03:31:16 UTC. Hosted CSS matches and health passed. Browser verified the 340×196 composition, right-aligned 30px names and no overflow in either 186-unit metadata row, including the winning team's timeout markers and crown. Screenshot: outputs/vertical-tight-v15.jpg.
