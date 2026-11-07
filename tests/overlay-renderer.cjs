@@ -65,3 +65,20 @@ transparent.teams[0].name='<script>alert("x")</script>';assert.ok(!V.markup(tran
 transparent.teams[1].name='Ш'.repeat(36);assert.ok(V.markup(transparent,1000,'transparent').includes('data-max="704"'));
 transparent.teams[1].color='#000000';assert.ok(!V.markup(transparent,1000,'transparent').includes('fill="#000000"'),'unreadably dark text uses white ink');
 console.log('Text-only overlay passed: no backgrounds, title, set footer or timeout dots; large outlined names/points/sets, full timer lifecycle without progress bar, side swaps, winner, escaping and fixed frame.');
+
+// Actual mobile capture frames change height while keeping a roughly 640px width.
+assert.equal(V.aspectRatio('transparent','tl'), 'xMaxYMin meet');
+assert.equal(V.aspectRatio('transparent','br'), 'xMaxYMax meet');
+assert.equal(V.aspectRatio('vertical','tl'), 'xMinYMin meet');
+assert.equal(V.aspectRatio('vertical','br'), 'xMaxYMax meet');
+assert.equal(V.aspectRatio('horizontal','tl'), 'none');
+assert.equal(V.aspectRatio('horizontal','tl',true), 'xMinYMin meet');
+assert.ok(V.markup(E.fresh(),1000,'transparent').includes('preserveAspectRatio="xMaxYMin meet"'));
+const edgeSvg=V.markup(E.fresh(),1000,'transparent');
+const anchor=Number(edgeSvg.match(/<text x="(\d+)"[^>]*data-point-score/)[1]);
+for(const [width,height] of [[640,240],[640,207],[640,250],[631,215],[640,100],[320,80],[1280,720]]){
+ const scale=Math.min(width/1080,height/440),offset=width-1080*scale;
+ const gap=width-(offset+(anchor+5)*scale); // Include half of the score's 10-unit outline.
+ assert.ok(gap>=0&&gap<=4,`right edge stays tight at ${width}×${height}: ${gap}`);
+}
+console.log('Transparent edge fitting passed: right anchor and safe outline at real mobile capture widths/heights, without stretching or changing other formats.');
