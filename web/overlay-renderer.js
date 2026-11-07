@@ -83,7 +83,7 @@ function horizontalMarkup(s,now=Date.now(),viewport=null){
   const nameBase=compact?Math.round(height*.4+22):rowY+74;
   html+=box(left?0:1908,rowY,12,rowH,c);
   lines.forEach((line,index)=>{html+=label(x,lines.length===1?nameBase:compact?36+index*40:rowY+40+index*48,lines.length===1?(compact?64:76):(compact?42:52),line,`fill="#ffffff" font-weight="800" text-anchor="${anchor}" data-max="560" data-team-name`)});
-  const crownScale=compact?2.5:4.2,crownY=compact?height-48:rowY+(lines.length===1?90:110),crownX=left?32:1888-20*crownScale;
+  const crownScale=compact?2.5:4.2,crownY=compact?height-48:rowY+(lines.length===1?90:102),crownX=left?32:1888-20*crownScale;
   if(winner===team)html+=`<path d="M2 4 6 7 10 1 14 7 18 4 16 12H4L2 4Zm2 10h12" transform="translate(${crownX} ${crownY}) scale(${crownScale})" fill="#f7d57e" stroke="#f7d57e" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" data-winner-crown/>`;
   const metaBase=compact?height-10:height-footerHeight-10,captionX=left?(winner===team?compact?112:176:32):(winner===team?compact?1808:1740:1888),dotX=left?(winner===team?compact?340:430:compact?260:320):(winner===team?compact?1570:1470:compact?1650:1610);
   if(compact&&active?.team===team){

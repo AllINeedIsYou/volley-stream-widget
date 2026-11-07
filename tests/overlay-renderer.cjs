@@ -126,3 +126,8 @@ let crownTransform;const adjacentCrown={dataset:{crownFor:'0'},setAttribute:(k,v
 V.fit({querySelectorAll:q=>q==='[data-crown-for]'?[adjacentCrown]:[name]});
 assert.equal(crownTransform,'translate(270 68) scale(3.8)');
 console.log('New layouts passed: proportional responsive horizontal strip at 42/58px, fixed 64-unit vertical footer, larger names/set scores/timeout dots, and crown adjacency after font fitting.');
+
+const longWinner={...E.fresh(),ended:true,sets:[3,0],teams:[{name:'Ш'.repeat(36),color:'#cbf772'},E.fresh().teams[1]]};
+const longWinSvg=V.markup(longWinner,1000,'horizontal');
+const crownBox=longWinSvg.match(/transform="translate\([^ ]+ ([\d.]+)\) scale\(([\d.]+)\)"[^>]+data-winner-crown/);
+assert.ok(Number(crownBox[1])+(16+.6)*Number(crownBox[2])<=204,'wrapped-name crown stays above the compact footer');
