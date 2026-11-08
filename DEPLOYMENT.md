@@ -235,3 +235,8 @@ The owner requested one more small spacing increase: vertical design width is no
 The owner approved the current 400-unit vertical and text-only styles and explicitly selected the old long horizontal strip from before the native-rendering rewrite. Horizontal sources now use the existing v14 SVG renderer again, including its thin-source composition and full-width 1920-unit frame. This is a format-specific routing change only: native vertical sizing/alignment/containment, text-only geometry, match data, colors and timeout behavior remain unchanged. Existing v15 horizontal URLs pick up the restored renderer after reload, with no new viewing key needed.
 
 Published source a899f09 in live deploy dep-dbna3as9v7es73c69qsg at 2026-11-07 03:58:07 UTC. Health and hosted assets passed. Native renderer, stylesheet and SVG renderer match the previously approved release byte-for-byte; only viewer routing changed. Browser confirmed horizontal SVG viewBoxes 1920×153 and 1920×198 occupying the complete 640×51 and 640×66 source surfaces with proportional fitting. Vertical stays native 400×196 with left-aligned names. Screenshot: outputs/horizontal-restored.jpg. Test viewport and temporary tab were cleaned up.
+
+
+## History selector placement, 2026-11-08
+
+Move the По партиям heading and set-selector buttons below the whole-match totals and their legacy-data note, directly above the selected set's heading and statistics table. Only the history details template order changes; selection behavior, calculations, match records and all overlay formats are unchanged.
