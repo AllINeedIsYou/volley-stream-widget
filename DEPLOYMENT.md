@@ -240,3 +240,5 @@ Published source a899f09 in live deploy dep-dbna3as9v7es73c69qsg at 2026-11-07 0
 ## History selector placement, 2026-11-08
 
 Move the По партиям heading and set-selector buttons below the whole-match totals and their legacy-data note, directly above the selected set's heading and statistics table. Only the history details template order changes; selection behavior, calculations, match records and all overlay formats are unchanged.
+
+Published source ea6c8c6 through live deploy dep-dboar567bikc738e0dqg at 2026-11-08 17:13:36 UTC. Hosted history.js matches and health passed. Read-only browser verification of the current Северный/SV1 3:0 match confirmed the order: whole-match totals → По партиям selector → 1-я партия statistics. No match/history records were changed. Screenshot: outputs/history-set-selector-moved.jpg.
