@@ -121,8 +121,25 @@ def valid_state(s, nested=False):
         return isinstance(value,list) and len(value)==2 and all(type(n) is int and 0<=n<=limit for n in value)
     def rallies_ok(entry):
         rallies=entry.get('rallies');base=entry.get('rallyStart')
-        return (isinstance(rallies,list) and len(rallies)<=1998 and all(type(t) is int and t in (0,1) for t in rallies)
-                and pair(base,999) and all(base[t]+rallies.count(t)==entry['points'][t] for t in (0,1)))
+        if not (isinstance(rallies,list) and len(rallies)<=1998 and all(type(t) is int and t in (0,1) for t in rallies)
+                and pair(base,999) and all(base[t]+rallies.count(t)==entry['points'][t] for t in (0,1))):
+            return False
+        events=entry.get('rallyEvents',[])
+        if not isinstance(events,list) or len(events)>16:
+            return False
+        remaining={kind:list(entry[kind]) for kind in ('substitutions','reverseSubstitutions','timeouts')}
+        previous=0
+        for event in events:
+            if not isinstance(event,dict) or set(event)!={'kind','team','after'}:
+                return False
+            kind,team,after=event['kind'],event['team'],event['after']
+            if not isinstance(kind,str) or kind not in remaining or type(team) is not int or team not in (0,1):
+                return False
+            if type(after) is not int or not previous<=after<=len(rallies) or remaining[kind][team]<=0:
+                return False
+            remaining[kind][team]-=1
+            previous=after
+        return True
     finished=s.get('finishedSets');stats=s.get('setStats')
     if not isinstance(finished,list) or len(finished)>5 or not all(pair(p,999) for p in finished):return False
     if not isinstance(stats,list) or len(stats)!=len(finished) or not rallies_ok(s):return False
@@ -177,7 +194,7 @@ class Handler(SimpleHTTPRequestHandler):
                 if parse_qs(u.query).get('revision',[''])[0]==str(DB['revision']):
                     self.send_response(304);self.end_headers();return
                 state=DB['state']
-                if not self.can_edit() or parse_qs(u.query).get('viewer',[''])[0]=='1':state={k:v for k,v in state.items() if k not in ('undo','archives','setStats','rallies','rallyStart')}
+                if not self.can_edit() or parse_qs(u.query).get('viewer',[''])[0]=='1':state={k:v for k,v in state.items() if k not in ('undo','archives','setStats','rallies','rallyStart','rallyEvents')}
                 return self.reply(200,{'revision':DB['revision'],'state':state})
         if u.path=='/sideout-kit.zip':
             buf=io.BytesIO()

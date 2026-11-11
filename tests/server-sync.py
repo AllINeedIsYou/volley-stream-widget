@@ -62,13 +62,17 @@ with tempfile.TemporaryDirectory() as tmp:
         code,body,_=req('/api/state','PUT',deciding);assert code==200 and json.loads(body)['state']['swapped']
         history=json.loads(req('/api/state')[1])
         stat={'points':[25,23],'substitutions':[2,1],'reverseSubstitutions':[1,1],'timeouts':[2,1],'rallyStart':[0,0],'rallies':[0,1]*23+[0,0]}
-        history['state'].update(finishedSets=[[25,23]],setStats=[stat])
+        stat['rallyEvents']=[{'kind':'substitutions','team':0,'after':8},{'kind':'reverseSubstitutions','team':1,'after':15},{'kind':'timeouts','team':0,'after':20}]
+        current_events=[{'kind':'substitutions','team':0,'after':0}]
+        history['state'].update(finishedSets=[[25,23]],setStats=[stat],rallyEvents=current_events)
         archive={k:v for k,v in history['state'].items() if k not in ('undo','archives')}
         history['state']['archives']=[archive,{**archive,'startedAt':'2026-11-07T10:00:00Z'}]
         history['mutationId']='history-statistics'
         code,body,_=req('/api/state','PUT',history);assert code==200;history=json.loads(body)
         for mutate in [lambda x:x['state']['setStats'][0].update(timeouts=[3,0]),lambda x:x['state']['setStats'][0].update(rallies=[0,2]),lambda x:x['state']['setStats'][0].update(points=[26,23])]:
             bad=json.loads(json.dumps(history));mutate(bad);bad['mutationId']='bad-statistics';assert req('/api/state','PUT',bad)[0]==400
+        bad=json.loads(json.dumps(history));bad['state']['setStats'][0]['rallyEvents'][2]['after']=49
+        bad['mutationId']='bad-event-position';assert req('/api/state','PUT',bad)[0]==400
         history['state']['undo'].append({'historyRestore':history['state']['archives']})
         history['state']['archives']=[];history['mutationId']='delete-history'
         code,body,_=req('/api/state','PUT',history);assert code==200;deleted=json.loads(body)
@@ -80,7 +84,7 @@ with tempfile.TemporaryDirectory() as tmp:
         restored['state']['archives'].pop(0);restored['mutationId']='delete-one-history'
         code,body,_=req('/api/state','PUT',restored);assert code==200 and len(json.loads(body)['state']['archives'])==1
         viewer=json.loads(req('/api/state?read='+info['readKey']+'&viewer=1',client=urllib.request.build_opener())[1])['state']
-        assert all(k not in viewer for k in ('setStats','rallies','rallyStart','archives','undo'))
+        assert all(k not in viewer for k in ('setStats','rallies','rallyStart','rallyEvents','archives','undo'))
         assert req('/history.js')[0]==200
         token=next(iter(jar)).value
         anonymous=urllib.request.build_opener()
@@ -109,6 +113,7 @@ with tempfile.TemporaryDirectory() as tmp:
         assert json.loads(req('/api/state')[1])['state']['decidingSwitched']
         assert json.loads(req('/api/state')[1])['state']['tournamentColor']=='#123456'
         assert json.loads(req('/api/state')[1])['state']['setStats']==[stat]
+        assert json.loads(req('/api/state')[1])['state']['rallyEvents']==current_events
         assert len(json.loads(req('/api/state')[1])['state']['archives'])==1
         assert req('/api/logout','POST',{})[0]==200 and req('/api/session')[0]==401
         print('Local auth checks passed: password, protected routes, 24h cookie, expiry, tampering, restart, logout, read-only overlay, state persistence.')

@@ -8,6 +8,23 @@ s=E.change(s,'swap');assert.deepEqual(s.rallies,[0,1,0]);
 const legacy={...E.fresh(),points:[8,6],finishedSets:[[25,20]],sets:[1,0]};delete legacy.rallies;delete legacy.rallyStart;delete legacy.setStats;
 const n=E.normalize(legacy);assert.deepEqual(n.rallyStart,[8,6]);assert.deepEqual(n.setStats,[null]);
 const tracked=point(n,1);assert.deepEqual(H.rallyRows(E.statistics(tracked).sets[1]),[{number:15,team:1,score:[8,7]}]);
+let events=point(point(E.fresh(),0),1);
+events=E.change(events,'substitution',{team:0,delta:1});
+events=E.change(events,'substitution',{team:0,kind:'reverse',delta:1});
+events=point(events,0);
+events=E.change(events,'timeout',1);
+assert.deepEqual(events.rallyEvents.map(event=>event.after),[2,2,3]);
+assert.deepEqual(point(events,1,-1).rallyEvents.map(event=>event.after),[1,1,2]);
+assert.deepEqual(E.change(point(events,1,-1),'undo').rallyEvents,events.rallyEvents);
+const corrected=E.change(events,'substitution',{team:0,kind:'reverse',delta:-1});
+assert.deepEqual(corrected.rallyEvents.map(event=>event.kind),['substitutions','timeouts']);
+const marked=H.details(events);
+assert.match(marked,/data-rally-event="substitutions".*?<circle[^>]+fill="none"/);
+assert.match(marked,/data-rally-event="reverseSubstitutions".*?<circle[^>]+fill="#cbf772"/);
+assert.match(marked,/data-rally-event="timeouts".*?<line/);
+assert.match(marked,/Тайм-аут · Импульс · счёт 2 : 1 · розыгрышей 3/);
+assert.match(H.details(E.change(E.fresh(),'timeout',0)),/data-rally-event="timeouts"/);
+assert.doesNotMatch(H.details({...events,rallyEvents:undefined}),/data-rally-event=/);
 assert.deepEqual(point(n,0,-1).rallyStart,[7,6]);assert.equal(E.statistics(tracked).complete,false);
 assert.equal(E.statistics({...n,ended:true}).knownSets,0);assert.ok(!H.details({...n,ended:true}).includes('0*</td>'));
 assert.match(H.details(tracked,0),/Порядок розыгрышей этой старой партии не записывался/);
@@ -22,8 +39,9 @@ for(let set=0;set<5;set++){
  for(let i=0;i<Math.max(...score);i++)for(let t=0;t<2;t++)if(i<score[t])s=point(s,t);
  s=E.change(s,'finish');
  assert.equal(s.setStats[set].rallies.length,score[0]+score[1]);
+ assert.equal(s.setStats[set].rallyEvents.length,4);
  assert.deepEqual(s.setStats[set].substitutions,[1,0]);assert.deepEqual(s.setStats[set].reverseSubstitutions,[0,1]);
- if(set<4){assert.deepEqual(s.rallies,[]);assert.deepEqual(s.timeouts,[0,0]);}
+ if(set<4){assert.deepEqual(s.rallies,[]);assert.deepEqual(s.timeouts,[0,0]);assert.deepEqual(s.rallyEvents,[]);}
 }
 assert.equal(s.ended,true);assert.deepEqual(s.sets,[3,2]);
 const stats=E.statistics(s);assert.equal(stats.sets.length,5);assert.equal(stats.complete,true);
