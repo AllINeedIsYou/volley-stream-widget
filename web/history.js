@@ -9,37 +9,59 @@ function rallyRows(set){
 }
 const ink=team=>E.textColor(team.color)==='#ffffff'?'#e0e9e2':team.color;
 const eventLabels={substitutions:'Замена',reverseSubstitutions:'Обратная замена',timeouts:'Тайм-аут'};
-function eventLanes(s,set,points,x,start){
- let height=210,markup='';
- for(const [team,info] of s.teams.entries()){
-  const events=(set.rallyEvents||[]).filter(event=>event.team===team);
-  if(!events.length)continue;
-  const color=ink(info),tracks=[],labelY=height+16;
-  markup+=`<line x1="32" x2="544" y1="${height+1}" y2="${height+1}" stroke="#37443c"/><text x="32" y="${labelY}" fill="${color}" font-size="14" font-weight="600">${esc(info.name)}</text>`;
-  for(const event of events){
-   const cx=x(event.after);
-   // Nearby events keep their exact rally position and stack vertically.
-   const freeTrack=tracks.findIndex(previousX=>cx-previousX>=18);
-   const track=freeTrack<0?tracks.length:freeTrack;
-   tracks[track]=cx;
-   const cy=labelY+16+track*18;
-   const caption=`${eventLabels[event.kind]} · ${info.name} · счёт ${points[event.after].score.join(' : ')} · розыгрышей ${start+event.after}`;
-   const marker=event.kind==='timeouts'
-    ?`<line x1="${cx}" x2="${cx}" y1="${cy-6}" y2="${cy+6}" stroke="${color}" stroke-width="3" stroke-linecap="round"/>`
-    :`<circle cx="${cx}" cy="${cy}" r="5.5" fill="${event.kind==='substitutions'?'none':color}" stroke="${color}" stroke-width="2"/>`;
-   markup+=`<g data-rally-event="${event.kind}"><title>${esc(caption)}</title>${marker}</g>`;
+const markerGap=14;
+function eventMarkers(s,events,points,x,y,start,top,bottom){
+ const groups=[];
+ for(const event of events){
+  const cx=x(event.after+0.5),anchorY=y(points[event.after].score[event.team]);
+  let group=groups.at(-1);
+  if(!group||cx-group.at(-1).cx>=markerGap){
+   group=[];
+   groups.push(group);
   }
-  height=labelY+18+tracks.length*18;
+  group.push({event,cx,anchorY});
  }
- return {height,markup};
+ // Keep each event's x position. Give nearby marks room and connect shifted ones to the score.
+ let stems='',markers='';
+ for(const group of groups){
+  group.sort((a,b)=>a.anchorY-b.anchorY);
+  let minY=top;
+  for(const [index,{event,cx,anchorY}] of group.entries()){
+   const maxY=bottom-markerGap*(group.length-1-index);
+   const cy=Math.max(minY,Math.min(anchorY,maxY));
+   minY=cy+markerGap;
+   const team=s.teams[event.team],color=ink(team);
+   const score=points[event.after].score;
+   const caption=`${eventLabels[event.kind]} · ${team.name} · счёт ${score.join(' : ')} · розыгрышей ${start+event.after}`;
+   if(cy!==anchorY)stems+=`<line x1="${cx}" x2="${cx}" y1="${anchorY}" y2="${cy}" stroke="${color}" opacity=".5"/>`;
+   const marker=event.kind==='timeouts'
+    ?`<path d="M ${cx} ${cy-6} v 12" stroke="#131a16" stroke-width="8" stroke-linecap="round"/><path d="M ${cx} ${cy-6} v 12" stroke="${color}" stroke-width="3" stroke-linecap="round"/>`
+    :`<circle cx="${cx}" cy="${cy}" r="5.5" fill="${event.kind==='substitutions'?'#131a16':color}" stroke="${color}" stroke-width="2"/>`;
+   markers+=`<g data-rally-event="${event.kind}"><title>${esc(caption)}</title>${marker}</g>`;
+  }
+ }
+ return stems+markers;
 }
 function graph(s,set,rows){
- const points=[{score:set.rallyStart},...rows],max=Math.max(5,...set.points),width=560,left=32,top=14,bottom=177,right=544;
- const x=i=>left+(right-left)*i/Math.max(1,rows.length),y=n=>bottom-(bottom-top)*n/max;
- const start=set.rallyStart[0]+set.rallyStart[1],lanes=eventLanes(s,set,points,x,start);
+ const points=[{score:set.rallyStart},...rows],events=set.rallyEvents||[];
+ const max=Math.max(5,...set.points),width=560,left=32,top=14,right=544;
+ const bottom=Math.max(177,top+markerGap*(events.length-1)),height=bottom+33;
+ const trailingEvent=events.some(event=>event.after===rows.length);
+ const extent=Math.max(1,rows.length+(trailingEvent?1:0));
+ const x=i=>left+(right-left)*i/extent,y=n=>bottom-(bottom-top)*n/max;
+ const start=set.rallyStart[0]+set.rallyStart[1];
  const step=Math.max(1,Math.ceil(max/5));let grid='';
  for(let n=0;n<=max;n+=step)grid+=`<line x1="${left}" x2="${right}" y1="${y(n)}" y2="${y(n)}" stroke="#37443c"/><text x="24" y="${y(n)+4}" text-anchor="end" fill="#a4b6a9" font-size="11">${n}</text>`;
- return `<svg class="rally-chart" viewBox="0 0 ${width} ${lanes.height}" role="img" aria-label="Ход счёта за ${rows.length} записанных розыгрышей. ${esc(s.teams[0].name)}: ${set.points[0]}, ${esc(s.teams[1].name)}: ${set.points[1]}">${grid}${[0,1].map(t=>`<polyline points="${points.map((p,i)=>`${x(i)},${y(p.score[t])}`).join(' ')}" fill="none" stroke="${ink(s.teams[t])}" stroke-width="3" ${t?'stroke-dasharray="7 4"':''} stroke-linejoin="round"/><circle cx="${x(rows.length)}" cy="${y(set.points[t])}" r="4" fill="${ink(s.teams[t])}"/>`).join('')}<text x="${left}" y="201" fill="#a4b6a9" font-size="11">${start}</text><text x="${right}" y="201" text-anchor="end" fill="#a4b6a9" font-size="11">${rows.at(-1)?.number??start} розыгрышей</text>${lanes.markup}</svg>`;
+ const lines=s.teams.map((team,t)=>{
+  const endX=x(rows.length),endY=y(set.points[t]),color=ink(team);
+  // The score holds until the next rally, so each event sits at the exact score.
+  let path=`M ${left} ${y(points[0].score[t])}`;
+  for(let i=1;i<points.length;i++)path+=` H ${x(i)} V ${y(points[i].score[t])}`;
+  if(trailingEvent)path+=` H ${right}`;
+  return `<path d="${path}" fill="none" stroke="${color}" stroke-width="3" ${t?'stroke-dasharray="7 4"':''} stroke-linejoin="round"/><circle cx="${endX}" cy="${endY}" r="4" fill="${color}"/>`;
+ }).join('');
+ const marks=eventMarkers(s,events,points,x,y,start,top,bottom);
+ return `<svg class="rally-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Ход счёта за ${rows.length} записанных розыгрышей. ${esc(s.teams[0].name)}: ${set.points[0]}, ${esc(s.teams[1].name)}: ${set.points[1]}">${grid}${lines}${marks}<text x="${left}" y="${bottom+24}" fill="#a4b6a9" font-size="11">${start}</text><text x="${right}" y="${bottom+24}" text-anchor="end" fill="#a4b6a9" font-size="11">${rows.at(-1)?.number??start} розыгрышей</text></svg>`;
 }
 function metricTable(s,values,partial=false){
  return `<div class="stats-table-wrap"><table class="stats-table"><thead><tr><th>Показатель</th>${s.teams.map(t=>`<th scope="col">${esc(t.name)}</th>`).join('')}</tr></thead><tbody>${[['Очки','points'],['Замены','substitutions'],['Обратные замены','reverseSubstitutions'],['Тайм-ауты','timeouts']].map(([label,key])=>`<tr><th scope="row">${label}</th>${[0,1].map(t=>`<td>${values[key]?.[t]??'—'}${partial&&key!=='points'&&Array.isArray(values[key])?'*':''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
